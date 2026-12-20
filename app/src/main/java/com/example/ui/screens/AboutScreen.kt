@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,10 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,12 +35,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.config.AppConfig
 import com.example.config.LocalAppStrings
 import com.example.ui.components.AppLogoMark
@@ -67,16 +66,26 @@ fun AboutScreen(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    ),
                     navigationIcon = {
                         IconButton(
                             onClick = onBack,
                             modifier = Modifier.testTag("about_back_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = strings.back
+                            )
                         }
                     },
-                    title = { Text(strings.aboutTitle, style = MaterialTheme.typography.titleLarge) }
+                    title = {
+                        Text(
+                            strings.aboutTitle,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
                 )
             }
         ) { innerPadding ->
@@ -90,18 +99,22 @@ fun AboutScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Spacer(modifier = Modifier.height(6.dp))
+
                 AppLogoMark(size = 92.dp, cornerRadius = 26.dp)
+
                 Text(
                     text = strings.appName,
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onBackground
                 )
+
                 Text(
                     text = strings.aboutTagline,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
+
                 Text(
                     text = "${strings.aboutVersionLabel}: ${AppConfig.APP_VERSION}",
                     style = MaterialTheme.typography.labelMedium,
@@ -113,7 +126,10 @@ fun AboutScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    )
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -125,12 +141,14 @@ fun AboutScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
                         Text(
                             text = AppConfig.DEVELOPER_NAME,
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
+
                         Text(
                             text = AppConfig.COPYRIGHT_LINE,
                             style = MaterialTheme.typography.bodySmall,
@@ -144,7 +162,10 @@ fun AboutScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    )
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -153,41 +174,64 @@ fun AboutScreen(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
+
                         Spacer(modifier = Modifier.height(8.dp))
+
+                        // Gmail
                         ContactRow(
-                            icon = Icons.Filled.Email,
-                            accent = MaterialTheme.colorScheme.primary,
+                            imageRes = R.drawable.gmail,
                             label = strings.aboutEmailLabel,
                             value = AppConfig.CONTACT_EMAIL,
                             testTag = "about_email_row",
                             onClick = {
-                                if (!FormatUtils.openEmail(context, AppConfig.CONTACT_EMAIL, AppConfig.APP_NAME)) {
+                                if (!FormatUtils.openEmail(
+                                        context,
+                                        AppConfig.CONTACT_EMAIL,
+                                        AppConfig.APP_NAME
+                                    )
+                                ) {
                                     onShowMessage(strings.aboutOpenFailed, true)
                                 }
                             }
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        // WhatsApp
                         ContactRow(
-                            icon = Icons.Filled.Chat,
-                            accent = semantic.success,
+                            imageRes = R.drawable.whatsapp,
                             label = strings.aboutWhatsAppLabel,
                             value = AppConfig.WHATSAPP_PHONE,
                             testTag = "about_whatsapp_row",
                             onClick = {
-                                if (!FormatUtils.openExternalUrl(context, AppConfig.WHATSAPP_URL)) {
+                                if (!FormatUtils.openExternalUrl(
+                                        context,
+                                        AppConfig.WHATSAPP_URL
+                                    )
+                                ) {
                                     onShowMessage(strings.aboutOpenFailed, true)
                                 }
                             }
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        // Telegram
                         ContactRow(
-                            icon = Icons.Filled.Send,
-                            accent = MaterialTheme.colorScheme.tertiary,
+                            imageRes = R.drawable.telegram,
                             label = strings.aboutTelegramLabel,
                             value = "@${AppConfig.TELEGRAM_HANDLE}",
                             testTag = "about_telegram_row",
                             onClick = {
-                                if (!FormatUtils.openExternalUrl(context, AppConfig.TELEGRAM_URL)) {
+                                if (!FormatUtils.openExternalUrl(
+                                        context,
+                                        AppConfig.TELEGRAM_URL
+                                    )
+                                ) {
                                     onShowMessage(strings.aboutOpenFailed, true)
                                 }
                             }
@@ -200,7 +244,10 @@ fun AboutScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    )
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -212,6 +259,7 @@ fun AboutScreen(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
+
                         listOf(
                             strings.aboutFeatureFastUpload,
                             strings.aboutFeatureZipSafe,
@@ -228,6 +276,7 @@ fun AboutScreen(
                                     tint = semantic.success,
                                     modifier = Modifier.size(18.dp)
                                 )
+
                                 Text(
                                     text = feature,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -237,6 +286,7 @@ fun AboutScreen(
                         }
                     }
                 }
+
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
@@ -245,8 +295,7 @@ fun AboutScreen(
 
 @Composable
 private fun ContactRow(
-    icon: ImageVector,
-    accent: Color,
+    imageRes: Int,
     label: String,
     value: String,
     testTag: String,
@@ -264,16 +313,30 @@ private fun ContactRow(
         Surface(
             modifier = Modifier.size(40.dp),
             shape = RoundedCornerShape(12.dp),
-            color = accent.copy(alpha = 0.14f)
+            color = MaterialTheme.colorScheme.surfaceVariant
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                Image(
+                    painter = painterResource(id = imageRes),
+                    contentDescription = label,
+                    modifier = Modifier.size(26.dp)
+                )
             }
         }
+
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, style = MaterialTheme.typography.titleSmall)
-            Text(text = value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall
+            )
+
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+
         Icon(
             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
             contentDescription = null,
