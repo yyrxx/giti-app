@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,12 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -35,7 +34,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -74,10 +72,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.config.AppConfig
 import com.example.config.LocalAppStrings
 import com.example.model.GitHubRepo
@@ -189,6 +189,7 @@ fun HomeScreen(
                                     }
                                 }
                             }
+
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = user.name?.takeIf { it.isNotBlank() } ?: user.login,
@@ -214,6 +215,7 @@ fun HomeScreen(
                         onClick = { scope.launch { drawerState.close() } },
                         modifier = Modifier.testTag("drawer_repos_item")
                     )
+
                     NavigationDrawerItem(
                         label = { Text(strings.drawerSettings) },
                         selected = false,
@@ -224,6 +226,7 @@ fun HomeScreen(
                         },
                         modifier = Modifier.testTag("drawer_settings_item")
                     )
+
                     NavigationDrawerItem(
                         label = { Text(strings.drawerAbout) },
                         selected = false,
@@ -245,45 +248,78 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         IconButton(
                             onClick = {
-                                if (!FormatUtils.openEmail(context, AppConfig.CONTACT_EMAIL, AppConfig.APP_NAME)) {
+                                if (!FormatUtils.openEmail(
+                                        context,
+                                        AppConfig.CONTACT_EMAIL,
+                                        AppConfig.APP_NAME
+                                    )
+                                ) {
                                     onShowMessage(strings.aboutOpenFailed, true)
                                 }
                             },
                             modifier = Modifier.testTag("drawer_email_button")
                         ) {
-                            Icon(Icons.Filled.Email, contentDescription = strings.aboutEmailLabel, tint = MaterialTheme.colorScheme.primary)
+                            Image(
+                                painter = painterResource(id = R.drawable.gmail),
+                                contentDescription = strings.aboutEmailLabel,
+                                modifier = Modifier.size(26.dp)
+                            )
                         }
+
                         IconButton(
                             onClick = {
-                                if (!FormatUtils.openExternalUrl(context, AppConfig.WHATSAPP_URL)) {
+                                if (!FormatUtils.openExternalUrl(
+                                        context,
+                                        AppConfig.WHATSAPP_URL
+                                    )
+                                ) {
                                     onShowMessage(strings.aboutOpenFailed, true)
                                 }
                             },
                             modifier = Modifier.testTag("drawer_whatsapp_button")
                         ) {
-                            Icon(Icons.Filled.Chat, contentDescription = strings.aboutWhatsAppLabel, tint = LocalSemanticColors.current.success)
+                            Image(
+                                painter = painterResource(id = R.drawable.whatsapp),
+                                contentDescription = strings.aboutWhatsAppLabel,
+                                modifier = Modifier.size(26.dp)
+                            )
                         }
+
                         IconButton(
                             onClick = {
-                                if (!FormatUtils.openExternalUrl(context, AppConfig.TELEGRAM_URL)) {
+                                if (!FormatUtils.openExternalUrl(
+                                        context,
+                                        AppConfig.TELEGRAM_URL
+                                    )
+                                ) {
                                     onShowMessage(strings.aboutOpenFailed, true)
                                 }
                             },
                             modifier = Modifier.testTag("drawer_telegram_button")
                         ) {
-                            Icon(Icons.Filled.Send, contentDescription = strings.aboutTelegramLabel, tint = MaterialTheme.colorScheme.tertiary)
+                            Image(
+                                painter = painterResource(id = R.drawable.telegram),
+                                contentDescription = strings.aboutTelegramLabel,
+                                modifier = Modifier.size(26.dp)
+                            )
                         }
                     }
 
                     Spacer(modifier = Modifier.weight(1f))
                     NavigationDrawerItem(
-                        label = { Text(strings.drawerSignOut, color = MaterialTheme.colorScheme.error) },
+                        label = {
+                            Text(
+                                strings.drawerSignOut,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        },
                         selected = false,
                         icon = {
                             Icon(
@@ -307,13 +343,18 @@ fun HomeScreen(
                 containerColor = Color.Transparent,
                 topBar = {
                     TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent
+                        ),
                         navigationIcon = {
                             IconButton(
                                 onClick = { scope.launch { drawerState.open() } },
                                 modifier = Modifier.testTag("open_drawer_button")
                             ) {
-                                Icon(Icons.Filled.Menu, contentDescription = strings.openMenu)
+                                Icon(
+                                    Icons.Filled.Menu,
+                                    contentDescription = strings.openMenu
+                                )
                             }
                         },
                         title = {
@@ -343,9 +384,15 @@ fun HomeScreen(
                                 modifier = Modifier.testTag("refresh_repos_button")
                             ) {
                                 if (isLoading) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.dp
+                                    )
                                 } else {
-                                    Icon(Icons.Filled.Refresh, contentDescription = strings.refresh)
+                                    Icon(
+                                        Icons.Filled.Refresh,
+                                        contentDescription = strings.refresh
+                                    )
                                 }
                             }
                         }
@@ -358,7 +405,10 @@ fun HomeScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.testTag("create_repo_fab")
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = strings.createRepoTitle)
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = strings.createRepoTitle
+                        )
                     }
                 }
             ) { innerPadding ->
@@ -372,11 +422,16 @@ fun HomeScreen(
                         value = searchQuery,
                         onValueChange = onSearchChange,
                         placeholder = { Text(strings.reposSearchHint) },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        leadingIcon = {
+                            Icon(Icons.Filled.Search, contentDescription = null)
+                        },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { onSearchChange("") }) {
-                                    Icon(Icons.Filled.Close, contentDescription = strings.close)
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = strings.close
+                                    )
                                 }
                             }
                         },
@@ -398,21 +453,31 @@ fun HomeScreen(
                             label = { Text(strings.filterAll) },
                             modifier = Modifier.testTag("filter_all_chip")
                         )
+
                         FilterChip(
                             selected = activeFilter == RepoFilter.PUBLIC,
                             onClick = { onFilterChange(RepoFilter.PUBLIC) },
                             label = { Text(strings.filterPublic) },
                             leadingIcon = {
-                                Icon(Icons.Filled.Public, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(
+                                    Icons.Filled.Public,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             },
                             modifier = Modifier.testTag("filter_public_chip")
                         )
+
                         FilterChip(
                             selected = activeFilter == RepoFilter.PRIVATE,
                             onClick = { onFilterChange(RepoFilter.PRIVATE) },
                             label = { Text(strings.filterPrivate) },
                             leadingIcon = {
-                                Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(
+                                    Icons.Filled.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             },
                             modifier = Modifier.testTag("filter_private_chip")
                         )
@@ -429,6 +494,7 @@ fun HomeScreen(
                                 CircularProgressIndicator()
                             }
                         }
+
                         repos.isEmpty() && searchQuery.isNotBlank() -> {
                             EmptyStateView(
                                 icon = Icons.Filled.Search,
@@ -436,6 +502,7 @@ fun HomeScreen(
                                 subtitle = strings.reposSearchHint
                             )
                         }
+
                         repos.isEmpty() -> {
                             EmptyStateView(
                                 icon = Icons.Filled.FolderCopy,
@@ -445,9 +512,13 @@ fun HomeScreen(
                                 onAction = { showCreateDialog = true }
                             )
                         }
+
                         else -> {
                             LazyColumn(
-                                contentPadding = PaddingValues(bottom = 96.dp, top = 4.dp),
+                                contentPadding = PaddingValues(
+                                    bottom = 96.dp,
+                                    top = 4.dp
+                                ),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(repos, key = { it.id }) { repo ->
@@ -494,7 +565,11 @@ fun HomeScreen(
             title = { Text(strings.signOutConfirmTitle) },
             text = { Text(strings.signOutConfirmBody) },
             dismissButton = {
-                OutlinedButton(onClick = { showSignOutDialog = false }) { Text(strings.cancel) }
+                OutlinedButton(
+                    onClick = { showSignOutDialog = false }
+                ) {
+                    Text(strings.cancel)
+                }
             },
             confirmButton = {
                 Button(
@@ -529,7 +604,10 @@ private fun RepositoryCard(
             .testTag("repo_card_${repo.name}"),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
         tonalElevation = 2.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -552,22 +630,36 @@ private fun RepositoryCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+
                 Spacer(modifier = Modifier.width(8.dp))
                 StatusPill(
-                    text = if (repo.isPrivate) strings.privateBadge else strings.publicBadge,
-                    color = if (repo.isPrivate) semantic.warning else MaterialTheme.colorScheme.primary,
+                    text = if (repo.isPrivate) {
+                        strings.privateBadge
+                    } else {
+                        strings.publicBadge
+                    },
+                    color = if (repo.isPrivate) {
+                        semantic.warning
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                     containerColor = if (repo.isPrivate) {
                         semantic.warning.copy(alpha = 0.14f)
                     } else {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                     },
-                    icon = if (repo.isPrivate) Icons.Filled.Lock else Icons.Filled.Public
+                    icon = if (repo.isPrivate) {
+                        Icons.Filled.Lock
+                    } else {
+                        Icons.Filled.Public
+                    }
                 )
             }
 
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = repo.description?.takeIf { it.isNotBlank() } ?: strings.emptyDescription,
+                text = repo.description?.takeIf { it.isNotBlank() }
+                    ?: strings.emptyDescription,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -598,6 +690,7 @@ private fun RepositoryCard(
                         )
                     }
                 }
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -614,6 +707,7 @@ private fun RepositoryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+
                 Text(
                     text = "${strings.updatedLabel} ${FormatUtils.formatShortDate(repo.updatedAt)}",
                     style = MaterialTheme.typography.labelSmall,
@@ -644,8 +738,12 @@ private fun RepositoryCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(strings.uploadToRepo, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        strings.uploadToRepo,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
+
                 IconButton(
                     onClick = onDelete,
                     enabled = enabled,
@@ -687,6 +785,7 @@ private fun CreateRepoDialog(
                         .fillMaxWidth()
                         .testTag("create_repo_name_input")
                 )
+
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
@@ -696,24 +795,32 @@ private fun CreateRepoDialog(
                         .fillMaxWidth()
                         .testTag("create_repo_desc_input")
                 )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(strings.createRepoPrivateLabel, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        strings.createRepoPrivateLabel,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Switch(
                         checked = isPrivate,
                         onCheckedChange = { isPrivate = it },
                         modifier = Modifier.testTag("create_repo_private_switch")
                     )
                 }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(strings.createRepoInitReadme, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        strings.createRepoInitReadme,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Switch(
                         checked = autoInit,
                         onCheckedChange = { autoInit = it },
@@ -723,11 +830,15 @@ private fun CreateRepoDialog(
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) { Text(strings.cancel) }
+            OutlinedButton(onClick = onDismiss) {
+                Text(strings.cancel)
+            }
         },
         confirmButton = {
             Button(
-                onClick = { onCreate(name, description, isPrivate, autoInit) },
+                onClick = {
+                    onCreate(name, description, isPrivate, autoInit)
+                },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.testTag("create_repo_submit_button")
             ) {
