@@ -18,9 +18,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +59,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.config.AppConfig
+import com.example.config.LocalAiStrings
 import com.example.config.LocalAppStrings
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.GitiAtmosphereBackground
@@ -67,16 +74,21 @@ import com.example.viewmodel.EditorUiState
 @Composable
 fun EditorScreen(
     state: EditorUiState,
+    isGeneratingCommitMsg: Boolean = false,
     onContentChange: (String) -> Unit,
     onSaveCommit: (commitMessage: String) -> Unit,
+    onSuggestCommitMessage: (filePath: String, original: String, updated: String, isNew: Boolean, onGenerated: (String) -> Unit) -> Unit = { _, _, _, _, _ -> },
+    onAskAiAboutFile: (repoFullName: String, branch: String, filePath: String, content: String, initialPrompt: String?) -> Unit = { _, _, _, _, _ -> },
     onBack: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val aiStrings = LocalAiStrings.current
     val semantic = LocalSemanticColors.current
     val doc = state.document
 
     var showCommitDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var showAiMenu by remember { mutableStateOf(false) }
     var commitMessage by remember(doc?.path) {
         mutableStateOf(
             if (doc?.isNewFile == true) "Create ${doc.path} via Giti App"
@@ -138,6 +150,71 @@ fun EditorScreen(
                         }
                     },
                     actions = {
+                        if (doc != null && !state.isLoading) {
+                            Box {
+                                IconButton(
+                                    onClick = { showAiMenu = true },
+                                    modifier = Modifier.testTag("editor_ai_menu_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = aiStrings.openAiTooltip,
+                                        tint = MaterialTheme.colorScheme.tertiary
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showAiMenu,
+                                    onDismissRequest = { showAiMenu = false },
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(aiStrings.editorMenuExplain, color = MaterialTheme.colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Rounded.MenuBook, contentDescription = null) },
+                                        onClick = {
+                                            showAiMenu = false
+                                            onAskAiAboutFile(
+                                                "${doc.repoOwner}/${doc.repoName}",
+                                                doc.branch,
+                                                doc.path,
+                                                doc.currentContent,
+                                                aiStrings.explainFilePromptPrefix
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("editor_ai_explain_item")
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(aiStrings.editorMenuReview, color = MaterialTheme.colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Rounded.BugReport, contentDescription = null) },
+                                        onClick = {
+                                            showAiMenu = false
+                                            onAskAiAboutFile(
+                                                "${doc.repoOwner}/${doc.repoName}",
+                                                doc.branch,
+                                                doc.path,
+                                                doc.currentContent,
+                                                aiStrings.reviewFilePromptPrefix
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("editor_ai_review_item")
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(aiStrings.editorMenuAsk, color = MaterialTheme.colorScheme.onSurface) },
+                                        leadingIcon = { Icon(Icons.Rounded.Forum, contentDescription = null) },
+                                        onClick = {
+                                            showAiMenu = false
+                                            onAskAiAboutFile(
+                                                "${doc.repoOwner}/${doc.repoName}",
+                                                doc.branch,
+                                                doc.path,
+                                                doc.currentContent,
+                                                null
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("editor_ai_ask_item")
+                                    )
+                                }
+                            }
+                        }
                         val canSave = doc != null && !state.isLoading && !state.isSaving && (doc.isDirty || doc.isNewFile)
                         IconButton(
                             onClick = { showCommitDialog = true },
@@ -267,16 +344,53 @@ fun EditorScreen(
             shape = RoundedCornerShape(24.dp),
             title = { Text(strings.editorCommitPromptTitle, fontWeight = FontWeight.Bold) },
             text = {
-                OutlinedTextField(
-                    value = commitMessage,
-                    onValueChange = { commitMessage = it },
-                    label = { Text(strings.editorCommitMessageLabel) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("editor_commit_message_input")
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = commitMessage,
+                        onValueChange = { commitMessage = it },
+                        label = { Text(strings.editorCommitMessageLabel) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("editor_commit_message_input")
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            onSuggestCommitMessage(
+                                doc.path,
+                                doc.originalContent,
+                                doc.currentContent,
+                                doc.isNewFile
+                            ) { suggested ->
+                                commitMessage = suggested
+                            }
+                        },
+                        enabled = !isGeneratingCommitMsg,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("editor_ai_commit_button")
+                    ) {
+                        if (isGeneratingCommitMsg) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(aiStrings.editorGeneratingCommitMsg)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.tertiary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(aiStrings.editorGenerateCommitMsg)
+                        }
+                    }
+                }
             },
             dismissButton = {
                 OutlinedButton(

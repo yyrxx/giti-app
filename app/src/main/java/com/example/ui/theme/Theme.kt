@@ -15,8 +15,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.example.config.LocalAiStrings
 import com.example.config.LocalAppStrings
 import com.example.config.LocalDevOpsStrings
+import com.example.config.aiStringsFor
 import com.example.config.devOpsStringsFor
 import com.example.config.stringsFor
 import com.example.model.AppLanguage
@@ -121,12 +123,14 @@ fun GitiAppTheme(
     val typography = buildAppTypography(language)
     val strings = stringsFor(language)
     val devOpsStrings = devOpsStringsFor(language)
+    val aiStrings = aiStringsFor(language)
 
     CompositionLocalProvider(
         LocalLayoutDirection provides layoutDirection,
         LocalSemanticColors provides semanticColors,
         LocalAppStrings provides strings,
-        LocalDevOpsStrings provides devOpsStrings
+        LocalDevOpsStrings provides devOpsStrings,
+        LocalAiStrings provides aiStrings
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

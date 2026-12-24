@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.Info
@@ -51,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.config.LocalAiStrings
 import com.example.config.LocalAppStrings
 import com.example.model.AuthMethod
 import com.example.model.GitHubRepo
@@ -85,10 +87,12 @@ fun HomeScreen(
     onDeleteRepo: (GitHubRepo) -> Unit,
     onViewAllRepos: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenAiAssistant: () -> Unit,
     onShowMessage: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
+    val aiStrings = LocalAiStrings.current
     val semantic = LocalSemanticColors.current
 
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -340,6 +344,16 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    QuickActionCard(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = aiStrings.homeCardTitle,
+                        subtitle = aiStrings.homeCardSubtitle,
+                        accent = MaterialTheme.colorScheme.tertiary,
+                        isPrimary = false,
+                        testTag = "home_ai_assistant_card",
+                        onClick = onOpenAiAssistant,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 

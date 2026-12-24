@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
@@ -84,6 +85,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.config.LocalAiStrings
 import com.example.config.LocalAppStrings
 import com.example.config.LocalDevOpsStrings
 import com.example.model.GitHubRepo
@@ -134,10 +136,12 @@ fun RepoBrowserScreen(
     onRenameRepo: (GitHubRepo, String) -> Unit,
     onRenameDefaultBranch: (GitHubRepo, String) -> Unit,
     onDeleteRepo: (GitHubRepo) -> Unit,
-    onOpenDevOps: (GitHubRepo) -> Unit
+    onOpenDevOps: (GitHubRepo) -> Unit,
+    onOpenAiAssistant: (GitHubRepo, branch: String) -> Unit
 ) {
     val strings = LocalAppStrings.current
     val devOpsStrings = LocalDevOpsStrings.current
+    val aiStrings = LocalAiStrings.current
     val semantic = LocalSemanticColors.current
     val repo = state.repo ?: return
 
@@ -214,6 +218,17 @@ fun RepoBrowserScreen(
                         }
                     },
                     actions = {
+                        IconButton(
+                            onClick = { onOpenAiAssistant(repo, state.activeBranch) },
+                            enabled = !state.isMutating,
+                            modifier = Modifier.testTag("browser_ai_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = aiStrings.openAiTooltip,
+                                tint = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
                         IconButton(
                             onClick = { onOpenDevOps(repo) },
                             enabled = !state.isMutating,

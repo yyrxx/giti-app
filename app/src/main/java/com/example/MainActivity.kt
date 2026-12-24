@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.config.LocalAiStrings
 import com.example.config.LocalAppStrings
 import com.example.config.LocalDevOpsStrings
 import com.example.config.devOpsStringsFor
@@ -71,10 +72,12 @@ import com.example.config.stringsFor
 import com.example.data.ArtifactManager
 import com.example.data.GitHubDevOpsRepository
 import com.example.data.SafeZipAndFileProcessor
+import com.example.firebase.configureAppCheck
 import com.example.model.AppLanguage
 import com.example.model.DevOpsTab
 import com.example.ui.components.GitiAtmosphereBackground
 import com.example.ui.screens.AboutScreen
+import com.example.ui.screens.AiAssistantScreen
 import com.example.ui.screens.EditorScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LoginScreen
@@ -87,6 +90,8 @@ import com.example.ui.theme.GitiAppTheme
 import com.example.ui.theme.LocalSemanticColors
 import com.example.utils.BuildNotificationHelper
 import com.example.utils.FormatUtils
+import com.example.viewmodel.AiAssistantViewModel
+import com.example.viewmodel.AiChatContext
 import com.example.viewmodel.GitiAppViewModel
 import com.example.viewmodel.RepoBrowserViewModel
 import com.example.viewmodel.RepoDevOpsViewModel
@@ -107,6 +112,7 @@ private sealed interface AppScreen {
     data object Upload : AppScreen
     data object Editor : AppScreen
     data object About : AppScreen
+    data object AiAssistant : AppScreen
 }
 
 private data class NavTabItem(
@@ -120,10 +126,13 @@ private data class NavTabItem(
 class MainActivity : ComponentActivity() {
 
     private val mainViewModel: GitiAppViewModel by viewModels()
+    private val aiViewModel: AiAssistantViewModel by viewModels()
     private val pendingNotificationTarget = mutableStateOf<PendingNotificationTarget?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Configure Firebase App Check with launch intent before any UI, ViewModels, or Firebase calls.
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         if (mainViewModel.handleIncomingOAuthIntent(intent)) {
             intent?.data = null
@@ -158,6 +167,7 @@ class MainActivity : ComponentActivity() {
                     browserViewModel = browserViewModel,
                     uploadEditorViewModel = uploadEditorViewModel,
                     devOpsViewModel = devOpsViewModel,
+                    aiViewModel = aiViewModel,
                     artifactManager = artifactManager,
                     pendingNotificationTarget = notifTarget,
                     onConsumeNotificationTarget = { pendingNotificationTarget.value = null }
@@ -194,6 +204,7 @@ private fun GitiAppRoot(
     browserViewModel: RepoBrowserViewModel,
     uploadEditorViewModel: UploadAndEditorViewModel,
     devOpsViewModel: RepoDevOpsViewModel,
+    aiViewModel: AiAssistantViewModel,
     artifactManager: ArtifactManager,
     pendingNotificationTarget: PendingNotificationTarget?,
     onConsumeNotificationTarget: () -> Unit
@@ -202,8 +213,10 @@ private fun GitiAppRoot(
     val browserState by browserViewModel.uiState.collectAsStateWithLifecycle()
     val uploadState by uploadEditorViewModel.uploadState.collectAsStateWithLifecycle()
     val editorState by uploadEditorViewModel.editorState.collectAsStateWithLifecycle()
+    val aiState by aiViewModel.uiState.collectAsStateWithLifecycle()
     val strings = LocalAppStrings.current
     val devOpsStrings = LocalDevOpsStrings.current
+    val aiStrings = LocalAiStrings.current
     val isArabic = mainState.settings.language == AppLanguage.AR
     val semantic = LocalSemanticColors.current
     val context = LocalContext.current
@@ -397,6 +410,7 @@ private fun GitiAppRoot(
                                         mainViewModel = mainViewModel,
                                         browserViewModel = browserViewModel,
                                         uploadEditorViewModel = uploadEditorViewModel,
+                                        aiViewModel = aiViewModel,
                                         onNavigateTab = ::navigateToTab,
                                         onOpenScreen = { next, prev ->
                                             if (prev != null) previousBeforeOverlay = prev
@@ -464,6 +478,7 @@ private fun GitiAppRoot(
                                         mainViewModel = mainViewModel,
                                         browserViewModel = browserViewModel,
                                         uploadEditorViewModel = uploadEditorViewModel,
+                                        aiViewModel = aiViewModel,
                                         onNavigateTab = ::navigateToTab,
                                         onOpenScreen = { next, prev ->
                                             if (prev != null) previousBeforeOverlay = prev
@@ -569,6 +584,16 @@ private fun GitiAppRoot(
                                         isArabic = isArabic
                                     )
                                     currentScreen = AppScreen.RepoDevOps
+                                },
+                                onOpenAiAssistant = { repo, branch ->
+                                    aiViewModel.setContext(
+                                        AiChatContext(
+                                            repoFullName = repo.fullName,
+                                            branch = branch
+                                        )
+                                    )
+                                    previousBeforeOverlay = AppScreen.RepoBrowser
+                                    currentScreen = AppScreen.AiAssistant
                                 }
                             )
                         }
@@ -637,6 +662,7 @@ private fun GitiAppRoot(
                         AppScreen.Editor -> {
                             EditorScreen(
                                 state = editorState,
+                                isGeneratingCommitMsg = aiState.isGeneratingCommitMsg,
                                 onContentChange = { uploadEditorViewModel.updateEditorContent(it) },
                                 onSaveCommit = { msg ->
                                     uploadEditorViewModel.saveEditorDocument(msg, strings) { resultMsg, isErr ->
@@ -644,7 +670,51 @@ private fun GitiAppRoot(
                                         if (!isErr) browserViewModel.refresh(strings)
                                     }
                                 },
+                                onSuggestCommitMessage = { filePath, original, updated, isNew, onGenerated ->
+                                    aiViewModel.suggestCommitMessage(
+                                        filePath = filePath,
+                                        originalContent = original,
+                                        updatedContent = updated,
+                                        isNewFile = isNew,
+                                        language = mainState.settings.language,
+                                        aiStrings = aiStrings,
+                                        onSuccess = onGenerated,
+                                        onError = { err -> mainViewModel.showMessage(err, true) }
+                                    )
+                                },
+                                onAskAiAboutFile = { repoFullName, branch, filePath, content, initialPrompt ->
+                                    aiViewModel.setContext(
+                                        AiChatContext(
+                                            repoFullName = repoFullName,
+                                            branch = branch,
+                                            filePath = filePath,
+                                            fileContent = content
+                                        )
+                                    )
+                                    previousBeforeOverlay = AppScreen.Editor
+                                    currentScreen = AppScreen.AiAssistant
+                                    if (!initialPrompt.isNullOrBlank()) {
+                                        aiViewModel.sendMessage(initialPrompt, aiStrings)
+                                    }
+                                },
                                 onBack = { currentScreen = AppScreen.RepoBrowser }
+                            )
+                        }
+
+                        AppScreen.AiAssistant -> {
+                            AiAssistantScreen(
+                                state = aiState,
+                                onSendMessage = { prompt -> aiViewModel.sendMessage(prompt, aiStrings) },
+                                onRetry = { aiViewModel.retryLastFailed(aiStrings) },
+                                onClearChat = { aiViewModel.clearConversation() },
+                                onClearContext = { aiViewModel.clearContext() },
+                                onBack = {
+                                    currentScreen = when (previousBeforeOverlay) {
+                                        AppScreen.Editor, AppScreen.RepoBrowser -> previousBeforeOverlay
+                                        else -> lastTopLevelTab
+                                    }
+                                },
+                                onShowMessage = { msg, err -> mainViewModel.showMessage(msg, err) }
                             )
                         }
 
@@ -671,6 +741,7 @@ private fun TopLevelContent(
     mainViewModel: GitiAppViewModel,
     browserViewModel: RepoBrowserViewModel,
     uploadEditorViewModel: UploadAndEditorViewModel,
+    aiViewModel: AiAssistantViewModel,
     onNavigateTab: (AppScreen) -> Unit,
     onOpenScreen: (next: AppScreen, previous: AppScreen?) -> Unit
 ) {
@@ -722,6 +793,10 @@ private fun TopLevelContent(
                     onDeleteRepo = { repo -> mainViewModel.deleteRepository(repo) },
                     onViewAllRepos = { onNavigateTab(AppScreen.Repositories) },
                     onOpenAbout = { onOpenScreen(AppScreen.About, AppScreen.Home) },
+                    onOpenAiAssistant = {
+                        aiViewModel.clearContext()
+                        onOpenScreen(AppScreen.AiAssistant, AppScreen.Home)
+                    },
                     onShowMessage = { msg, err -> mainViewModel.showMessage(msg, err) }
                 )
             }
