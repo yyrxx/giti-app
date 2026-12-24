@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Forum
@@ -113,7 +113,7 @@ fun EditorScreen(
                             onClick = { requestExit() },
                             modifier = Modifier.testTag("editor_back_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back)
                         }
                     },
                     title = {
@@ -225,7 +225,7 @@ fun EditorScreen(
                                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                             } else {
                                 Icon(
-                                    Icons.Filled.Save,
+                                    Icons.Rounded.Save,
                                     contentDescription = strings.save,
                                     tint = if (canSave) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -251,7 +251,7 @@ fun EditorScreen(
 
                     state.errorMessage != null && doc == null -> {
                         EmptyStateView(
-                            icon = Icons.Filled.Warning,
+                            icon = Icons.Rounded.Warning,
                             title = state.errorMessage,
                             subtitle = strings.binaryOrLargeNotice,
                             actionLabel = strings.back,
@@ -407,7 +407,7 @@ fun EditorScreen(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.testTag("editor_commit_confirm_button")
                 ) {
-                    Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(strings.save)
                 }

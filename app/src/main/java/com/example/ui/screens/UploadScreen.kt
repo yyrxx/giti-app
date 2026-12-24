@@ -25,17 +25,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.FolderZip
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -145,7 +145,7 @@ fun UploadScreen(
                                 onClick = onExitToRepo,
                                 modifier = Modifier.testTag("upload_back_button")
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back)
                             }
                         } else {
                             Box(
@@ -155,7 +155,7 @@ fun UploadScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Lock,
+                                    imageVector = Icons.Rounded.Lock,
                                     contentDescription = null,
                                     tint = semantic.warning,
                                     modifier = Modifier.size(22.dp)
@@ -239,7 +239,7 @@ fun UploadScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Shield,
+                                        imageVector = Icons.Rounded.Shield,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
@@ -253,7 +253,7 @@ fun UploadScreen(
                             }
 
                             UploadSourceOptionCard(
-                                icon = Icons.Filled.FolderZip,
+                                icon = Icons.Rounded.FolderZip,
                                 title = strings.uploadModeZip,
                                 subtitle = strings.uploadModeZipDesc,
                                 accent = MaterialTheme.colorScheme.primary,
@@ -270,7 +270,7 @@ fun UploadScreen(
                             )
 
                             UploadSourceOptionCard(
-                                icon = Icons.Filled.FolderOpen,
+                                icon = Icons.Rounded.FolderOpen,
                                 title = strings.uploadModeFolder,
                                 subtitle = strings.uploadModeFolderDesc,
                                 accent = MaterialTheme.colorScheme.secondary,
@@ -279,7 +279,7 @@ fun UploadScreen(
                             )
 
                             UploadSourceOptionCard(
-                                icon = Icons.Filled.AttachFile,
+                                icon = Icons.Rounded.UploadFile,
                                 title = strings.uploadModeFiles,
                                 subtitle = strings.uploadModeFilesDesc,
                                 accent = MaterialTheme.colorScheme.tertiary,
@@ -300,7 +300,7 @@ fun UploadScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Filled.ErrorOutline,
+                                            imageVector = Icons.Rounded.ErrorOutline,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error
                                         )
@@ -370,7 +370,7 @@ fun UploadScreen(
                                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                 ) {
                                                     Icon(
-                                                        imageVector = Icons.Filled.Info,
+                                                        imageVector = Icons.Rounded.Info,
                                                         contentDescription = null,
                                                         tint = semantic.success,
                                                         modifier = Modifier.size(16.dp)
@@ -405,7 +405,7 @@ fun UploadScreen(
                                             shape = RoundedCornerShape(16.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Filled.CloudUpload,
+                                                imageVector = Icons.Rounded.CloudUpload,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp)
                                             )
@@ -564,7 +564,7 @@ private fun UploadSourceOptionCard(
                 )
             }
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -604,7 +604,7 @@ private fun UploadLockedProgressCard(state: UploadUiState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(imageVector = Icons.Filled.Lock, contentDescription = null, tint = semantic.warning)
+            Icon(imageVector = Icons.Rounded.Lock, contentDescription = null, tint = semantic.warning)
             Text(
                 text = strings.uploadLockBanner,
                 style = MaterialTheme.typography.bodySmall,
@@ -735,7 +735,7 @@ private fun UploadResultCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (isSuccess) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
+                    imageVector = if (isSuccess) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(40.dp)

@@ -43,34 +43,34 @@ object AppColors {
     val DarkTextPrimary = Color(0xFFF3F7FC)
     val DarkTextSecondary = Color(0xFFAEBED4)
 
-    // ───────── الوضع الفاتح (Clean Porcelain Slate) ─────────
-    val LightBackground = Color(0xFFF3F6FA)
-    val LightSurface = Color(0xFFFFFFFF)
-    val LightSurfaceVariant = Color(0xFFEDF2F7)
-    val LightSurfaceElevated = Color(0xFFFAFCFE)
-    val LightSurfaceHighest = Color(0xFFE3EAF3)
-    val LightOutline = Color(0xFFBCC8D8)
-    val LightOutlineSubtle = Color(0xFFDCE4EE)
-    val LightGlassFill = Color(0xF5FFFFFF)
-    val LightGlassBorder = Color(0x1F0F172A)
+    // ───────── الوضع الفاتح (Soft Mist Slate — مريح للعين بدون أبيض ساطع) ─────────
+    val LightBackground = Color(0xFFE6ECF3)
+    val LightSurface = Color(0xFFF0F4F8)
+    val LightSurfaceVariant = Color(0xFFE1E8F0)
+    val LightSurfaceElevated = Color(0xFFF3F6FA)
+    val LightSurfaceHighest = Color(0xFFD5DFEB)
+    val LightOutline = Color(0xFFAEBCCF)
+    val LightOutlineSubtle = Color(0xFFCCD6E3)
+    val LightGlassFill = Color(0xEBEDF2F7)
+    val LightGlassBorder = Color(0x220F172A)
 
     val LightPrimary = Color(0xFF0369A1)
-    val LightOnPrimary = Color(0xFFFFFFFF)
-    val LightPrimaryContainer = Color(0xFFD8F0FF)
+    val LightOnPrimary = Color(0xFFF4F7FA)
+    val LightPrimaryContainer = Color(0xFFCFE6F6)
     val LightOnPrimaryContainer = Color(0xFF062C43)
 
     val LightSecondary = Color(0xFF0F766E)
-    val LightOnSecondary = Color(0xFFFFFFFF)
-    val LightSecondaryContainer = Color(0xFFCCFBF1)
+    val LightOnSecondary = Color(0xFFF4F7FA)
+    val LightSecondaryContainer = Color(0xFFC5EBE4)
     val LightOnSecondaryContainer = Color(0xFF042F2E)
 
     val LightTertiary = Color(0xFF4338CA)
-    val LightOnTertiary = Color(0xFFFFFFFF)
-    val LightTertiaryContainer = Color(0xFFE0E7FF)
+    val LightOnTertiary = Color(0xFFF4F7FA)
+    val LightTertiaryContainer = Color(0xFFD6DCF7)
     val LightOnTertiaryContainer = Color(0xFF1E1B4B)
 
-    val LightTextPrimary = Color(0xFF0B1220)
-    val LightTextSecondary = Color(0xFF415066)
+    val LightTextPrimary = Color(0xFF111927)
+    val LightTextSecondary = Color(0xFF3E4E65)
 
     // ───────── ألوان الحالات الدلالية بتباين مرتفع ─────────
     val ErrorDark = Color(0xFFFB7185)
@@ -79,8 +79,8 @@ object AppColors {
     val OnErrorContainerDark = Color(0xFFFFDCE2)
 
     val ErrorLight = Color(0xFFB91C1C)
-    val OnErrorLight = Color(0xFFFFFFFF)
-    val ErrorContainerLight = Color(0xFFFEE2E2)
+    val OnErrorLight = Color(0xFFF8F4F4)
+    val ErrorContainerLight = Color(0xFFF3DADA)
     val OnErrorContainerLight = Color(0xFF7F1D1D)
 
     val SuccessDark = Color(0xFF34D399)
@@ -88,7 +88,7 @@ object AppColors {
     val OnSuccessContainerDark = Color(0xFFA7F3D0)
 
     val SuccessLight = Color(0xFF047857)
-    val SuccessContainerLight = Color(0xFFD1FAE5)
+    val SuccessContainerLight = Color(0xFFC7EBDD)
     val OnSuccessContainerLight = Color(0xFF064E3B)
 
     val WarningDark = Color(0xFFFBBF24)
@@ -96,7 +96,7 @@ object AppColors {
     val OnWarningContainerDark = Color(0xFFFDE68A)
 
     val WarningLight = Color(0xFFB45309)
-    val WarningContainerLight = Color(0xFFFEF3C7)
+    val WarningContainerLight = Color(0xFFF2E5C6)
     val OnWarningContainerLight = Color(0xFF78350F)
 
     val InfoDark = Color(0xFF38BDF8)
@@ -104,7 +104,7 @@ object AppColors {
     val OnInfoContainerDark = Color(0xFFBAE6FD)
 
     val InfoLight = Color(0xFF0369A1)
-    val InfoContainerLight = Color(0xFFE0F2FE)
+    val InfoContainerLight = Color(0xFFD2E8F5)
     val OnInfoContainerLight = Color(0xFF0C4A6E)
 
     // ───────── تدرجات الخلفية والإضاءة ─────────

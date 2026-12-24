@@ -320,6 +320,19 @@ data class AppStrings(
     val renameBranchUnchangedError: String get() = extra.renameBranchUnchangedError
     val renameBranchSuccess: String get() = extra.renameBranchSuccess
     val settingsCustomizationTitle: String get() = extra.settingsCustomizationTitle
+    // Repository visibility toggle (Public / Private)
+    val repoChangeVisibility: String get() = extra.repoChangeVisibility
+    val repoVisibilityTitle: String get() = extra.repoVisibilityTitle
+    val repoVisibilityMakePrivate: String get() = extra.repoVisibilityMakePrivate
+    val repoVisibilityMakePublic: String get() = extra.repoVisibilityMakePublic
+    val repoVisibilityPublicDesc: String get() = extra.repoVisibilityPublicDesc
+    val repoVisibilityPrivateDesc: String get() = extra.repoVisibilityPrivateDesc
+    val repoVisibilityToPublicWarning: String get() = extra.repoVisibilityToPublicWarning
+    val repoVisibilityToPrivateWarning: String get() = extra.repoVisibilityToPrivateWarning
+    val repoVisibilityConfirmPrivate: String get() = extra.repoVisibilityConfirmPrivate
+    val repoVisibilityConfirmPublic: String get() = extra.repoVisibilityConfirmPublic
+    val repoVisibilityNowPrivate: String get() = extra.repoVisibilityNowPrivate
+    val repoVisibilityNowPublic: String get() = extra.repoVisibilityNowPublic
 }
 
 data class AppExtraStrings(
@@ -381,7 +394,19 @@ data class AppExtraStrings(
     val renameBranchInvalidError: String,
     val renameBranchUnchangedError: String,
     val renameBranchSuccess: String,
-    val settingsCustomizationTitle: String
+    val settingsCustomizationTitle: String,
+    val repoChangeVisibility: String,
+    val repoVisibilityTitle: String,
+    val repoVisibilityMakePrivate: String,
+    val repoVisibilityMakePublic: String,
+    val repoVisibilityPublicDesc: String,
+    val repoVisibilityPrivateDesc: String,
+    val repoVisibilityToPublicWarning: String,
+    val repoVisibilityToPrivateWarning: String,
+    val repoVisibilityConfirmPrivate: String,
+    val repoVisibilityConfirmPublic: String,
+    val repoVisibilityNowPrivate: String,
+    val repoVisibilityNowPublic: String
 )
 
 val ArabicStrings = AppStrings(
@@ -683,7 +708,19 @@ val ArabicStrings = AppStrings(
         renameBranchInvalidError = "اسم الفرع غير صالح. تجنب المسافات أو الرموز مثل ~ ^ : ? * [ \\ .. أو البدء/الانتهاء بـ / أو . أو الانتهاء بـ .lock.",
         renameBranchUnchangedError = "الاسم الجديد مطابق لاسم الفرع الحالي.",
         renameBranchSuccess = "تم تغيير اسم الفرع الرئيسي بنجاح.",
-        settingsCustomizationTitle = "تخصيص التطبيق"
+        settingsCustomizationTitle = "تخصيص التطبيق",
+        repoChangeVisibility = "تغيير خصوصية المستودع",
+        repoVisibilityTitle = "خصوصية المستودع",
+        repoVisibilityMakePrivate = "تحويل إلى خاص (Private)",
+        repoVisibilityMakePublic = "تحويل إلى عام (Public)",
+        repoVisibilityPublicDesc = "مرئي للجميع على GitHub ويمكن لأي شخص تصفحه.",
+        repoVisibilityPrivateDesc = "مرئي لك وللأشخاص الذين تمنحهم صلاحية الوصول فقط.",
+        repoVisibilityToPublicWarning = "سيصبح هذا المستودع وكامل ملفاته وسجل التعديلات مرئياً للجميع على الإنترنت.",
+        repoVisibilityToPrivateWarning = "سيُخفى المستودع عن العامة، وقد تتأثر بعض الميزات مثل GitHub Pages إن لم يدعمها حسابك للمستودعات الخاصة.",
+        repoVisibilityConfirmPrivate = "تحويل إلى خاص",
+        repoVisibilityConfirmPublic = "تحويل إلى عام",
+        repoVisibilityNowPrivate = "تم تحويل المستودع إلى خاص بنجاح.",
+        repoVisibilityNowPublic = "تم تحويل المستودع إلى عام بنجاح."
     )
 )
 
@@ -986,7 +1023,19 @@ val EnglishStrings = AppStrings(
         renameBranchInvalidError = "Invalid branch name. Avoid spaces, ~ ^ : ? * [ \\ .., leading/trailing / or ., or ending with .lock.",
         renameBranchUnchangedError = "New branch name matches the current branch.",
         renameBranchSuccess = "Default branch renamed successfully.",
-        settingsCustomizationTitle = "App Customization"
+        settingsCustomizationTitle = "App Customization",
+        repoChangeVisibility = "Change visibility",
+        repoVisibilityTitle = "Repository Visibility",
+        repoVisibilityMakePrivate = "Make private",
+        repoVisibilityMakePublic = "Make public",
+        repoVisibilityPublicDesc = "Visible to everyone on GitHub.",
+        repoVisibilityPrivateDesc = "Only visible to you and collaborators.",
+        repoVisibilityToPublicWarning = "Anyone on the internet will be able to view this repository, its code, and commit history.",
+        repoVisibilityToPrivateWarning = "The repository will be hidden from the public. GitHub Pages or external integrations may stop working depending on your plan.",
+        repoVisibilityConfirmPrivate = "Make Private",
+        repoVisibilityConfirmPublic = "Make Public",
+        repoVisibilityNowPrivate = "Repository is now private.",
+        repoVisibilityNowPublic = "Repository is now public."
     )
 )
 

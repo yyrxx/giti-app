@@ -366,6 +366,50 @@ class GitiAppViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateRepositoryVisibility(
+        repo: GitHubRepo,
+        makePrivate: Boolean,
+        onUpdated: (GitHubRepo) -> Unit = {}
+    ) {
+        if (repo.isPrivate == makePrivate) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRepoActionBusy = true) }
+            try {
+                val updated = gitHubRepository.updateRepositoryVisibility(
+                    owner = repo.ownerLogin,
+                    repo = repo.name,
+                    isPrivate = makePrivate
+                )
+                val successMsg = if (updated.isPrivate) {
+                    strings().repoVisibilityNowPrivate
+                } else {
+                    strings().repoVisibilityNowPublic
+                }
+                _uiState.update { state ->
+                    state.copy(
+                        isRepoActionBusy = false,
+                        repos = state.repos.map { if (it.id == repo.id) updated else it },
+                        snackbarMessage = successMsg,
+                        snackbarIsError = false
+                    )
+                }
+                onUpdated(updated)
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isRepoActionBusy = false,
+                        snackbarMessage = GitHubErrorMapper.map(
+                            e,
+                            strings(),
+                            isRenameRepoContext = true
+                        ),
+                        snackbarIsError = true
+                    )
+                }
+            }
+        }
+    }
+
     fun renameDefaultBranch(
         repo: GitHubRepo,
         newBranchName: String,

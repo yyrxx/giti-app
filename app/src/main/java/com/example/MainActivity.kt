@@ -570,6 +570,12 @@ private fun GitiAppRoot(
                                         devOpsViewModel.updateRepo(updated)
                                     }
                                 },
+                                onToggleRepoVisibility = { repo, makePrivate ->
+                                    mainViewModel.updateRepositoryVisibility(repo, makePrivate) { updated ->
+                                        browserViewModel.updateCurrentRepo(updated)
+                                        devOpsViewModel.updateRepo(updated)
+                                    }
+                                },
                                 onDeleteRepo = { repo ->
                                     mainViewModel.deleteRepository(repo) {
                                         currentScreen = lastTopLevelTab
@@ -790,6 +796,11 @@ private fun TopLevelContent(
                             browserViewModel.updateCurrentRepo(updated)
                         }
                     },
+                    onToggleRepoVisibility = { repo, makePrivate ->
+                        mainViewModel.updateRepositoryVisibility(repo, makePrivate) { updated ->
+                            browserViewModel.updateCurrentRepo(updated)
+                        }
+                    },
                     onDeleteRepo = { repo -> mainViewModel.deleteRepository(repo) },
                     onViewAllRepos = { onNavigateTab(AppScreen.Repositories) },
                     onOpenAbout = { onOpenScreen(AppScreen.About, AppScreen.Home) },
@@ -835,6 +846,11 @@ private fun TopLevelContent(
                     },
                     onRenameRepo = { repo, newName ->
                         mainViewModel.renameRepository(repo, newName) { updated ->
+                            browserViewModel.updateCurrentRepo(updated)
+                        }
+                    },
+                    onToggleRepoVisibility = { repo, makePrivate ->
+                        mainViewModel.updateRepositoryVisibility(repo, makePrivate) { updated ->
                             browserViewModel.updateCurrentRepo(updated)
                         }
                     },

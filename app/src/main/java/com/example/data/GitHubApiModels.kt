@@ -53,7 +53,8 @@ data class CreateRepoRequest(
 
 @JsonClass(generateAdapter = true)
 data class UpdateRepoRequest(
-    val name: String
+    val name: String? = null,
+    @Json(name = "private") val isPrivate: Boolean? = null
 )
 
 @JsonClass(generateAdapter = true)

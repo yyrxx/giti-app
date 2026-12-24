@@ -3,7 +3,9 @@ package com.example
 import com.example.data.CreateTreeEntryRequest
 import com.example.data.CreateTreeRequest
 import com.example.data.GitHubRepository
+import com.example.data.UpdateRepoRequest
 import com.example.model.RepoItemType
+import com.squareup.moshi.Moshi
 import com.example.model.RepoTreeItem
 import com.example.utils.BranchNameError
 import com.example.utils.BranchNameValidationResult
@@ -168,5 +170,15 @@ class RepoOpsUnitTests {
         assertEquals(BranchNameError.INVALID_FORMAT, (RepoPathUtils.validateBranchName("main.lock") as BranchNameValidationResult.Invalid).error)
         assertEquals(BranchNameError.INVALID_FORMAT, (RepoPathUtils.validateBranchName("/main") as BranchNameValidationResult.Invalid).error)
         assertEquals(BranchNameError.INVALID_FORMAT, (RepoPathUtils.validateBranchName("main/") as BranchNameValidationResult.Invalid).error)
+    }
+
+    @Test
+    fun updateRepoRequest_omitsNullFieldsForPatch() {
+        val adapter = Moshi.Builder().build().adapter(UpdateRepoRequest::class.java)
+        val visibilityJson = adapter.toJson(UpdateRepoRequest(isPrivate = true))
+        assertEquals("{\"private\":true}", visibilityJson)
+
+        val renameJson = adapter.toJson(UpdateRepoRequest(name = "new-repo"))
+        assertEquals("{\"name\":\"new-repo\"}", renameJson)
     }
 }

@@ -27,19 +27,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -153,7 +153,7 @@ fun LoginScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Language,
+                            imageVector = Icons.Rounded.Language,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
@@ -216,7 +216,7 @@ fun LoginScreen(
                     text = strings.oauthSecurityBadge,
                     color = semantic.success,
                     containerColor = semantic.success.copy(alpha = 0.12f),
-                    icon = Icons.Filled.Shield
+                    icon = Icons.Rounded.Shield
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -249,7 +249,7 @@ fun LoginScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = if (authIsError) Icons.Filled.ErrorOutline else Icons.Filled.Info,
+                                imageVector = if (authIsError) Icons.Rounded.ErrorOutline else Icons.Rounded.Info,
                                 contentDescription = null,
                                 tint = accent,
                                 modifier = Modifier.size(20.dp)
@@ -291,7 +291,7 @@ fun LoginScreen(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Filled.Lock,
+                                        imageVector = Icons.Rounded.Lock,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(18.dp)
@@ -346,7 +346,7 @@ fun LoginScreen(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -369,19 +369,19 @@ fun LoginScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LoginMiniHighlight(
-                        icon = Icons.Filled.CloudUpload,
+                        icon = Icons.Rounded.CloudUpload,
                         label = strings.loginFeatureFast,
                         accent = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                     LoginMiniHighlight(
-                        icon = Icons.Filled.Shield,
+                        icon = Icons.Rounded.Shield,
                         label = strings.loginFeatureSafe,
                         accent = semantic.success,
                         modifier = Modifier.weight(1f)
                     )
                     LoginMiniHighlight(
-                        icon = Icons.Filled.Code,
+                        icon = Icons.Rounded.Code,
                         label = strings.loginFeatureEdit,
                         accent = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.weight(1f)
@@ -410,7 +410,7 @@ fun LoginScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Key,
+                                imageVector = Icons.Rounded.Key,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(20.dp)
@@ -422,7 +422,7 @@ fun LoginScreen(
                             )
                         }
                         Icon(
-                            imageVector = if (showPatSection) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            imageVector = if (showPatSection) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -461,9 +461,9 @@ fun LoginScreen(
                                         IconButton(onClick = { showPatText = !showPatText }) {
                                             Icon(
                                                 imageVector = if (showPatText) {
-                                                    Icons.Filled.VisibilityOff
+                                                    Icons.Rounded.VisibilityOff
                                                 } else {
-                                                    Icons.Filled.Visibility
+                                                    Icons.Rounded.Visibility
                                                 },
                                                 contentDescription = null
                                             )

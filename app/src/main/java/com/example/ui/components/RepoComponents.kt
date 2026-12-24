@@ -78,6 +78,7 @@ fun RepositoryCard(
     onQuickUpload: () -> Unit,
     onDelete: () -> Unit,
     onRename: ((GitHubRepo) -> Unit)? = null,
+    onToggleVisibility: ((GitHubRepo) -> Unit)? = null,
     onCopiedMessage: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -198,6 +199,28 @@ fun RepositoryCard(
                                     onRename(repo)
                                 },
                                 modifier = Modifier.testTag("repo_rename_btn_${repo.name}")
+                            )
+                        }
+                        if (onToggleVisibility != null && repo.canAdmin) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = if (repo.isPrivate) strings.repoVisibilityMakePublic else strings.repoVisibilityMakePrivate,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (repo.isPrivate) Icons.Rounded.Public else Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        tint = if (repo.isPrivate) MaterialTheme.colorScheme.primary else semantic.warning
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onToggleVisibility(repo)
+                                },
+                                modifier = Modifier.testTag("repo_visibility_btn_${repo.name}")
                             )
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -808,6 +831,147 @@ fun RenameDefaultBranchDialog(
                 modifier = Modifier.testTag("rename_branch_confirm_button")
             ) {
                 Text(strings.rename)
+            }
+        }
+    )
+}
+
+@Composable
+fun ChangeRepoVisibilityDialog(
+    repo: GitHubRepo,
+    onDismiss: () -> Unit,
+    onConfirm: (makePrivate: Boolean) -> Unit
+) {
+    val strings = LocalAppStrings.current
+    val semantic = LocalSemanticColors.current
+    val targetPrivate = !repo.isPrivate
+    val accentBg = if (targetPrivate) semantic.warningContainer else MaterialTheme.colorScheme.primaryContainer
+    val accentFg = if (targetPrivate) semantic.onWarningContainer else MaterialTheme.colorScheme.onPrimaryContainer
+    val targetIcon = if (targetPrivate) Icons.Rounded.Lock else Icons.Rounded.Public
+    val targetTitle = if (targetPrivate) strings.repoVisibilityMakePrivate else strings.repoVisibilityMakePublic
+    val targetDesc = if (targetPrivate) strings.repoVisibilityPrivateDesc else strings.repoVisibilityPublicDesc
+    val targetWarning = if (targetPrivate) strings.repoVisibilityToPrivateWarning else strings.repoVisibilityToPublicWarning
+    val confirmLabel = if (targetPrivate) strings.repoVisibilityConfirmPrivate else strings.repoVisibilityConfirmPublic
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(24.dp),
+        icon = {
+            Surface(
+                modifier = Modifier.size(50.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = accentBg,
+                border = BorderStroke(1.dp, accentFg.copy(alpha = 0.25f))
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = targetIcon,
+                        contentDescription = null,
+                        tint = accentFg,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+        },
+        title = {
+            Text(
+                text = strings.repoVisibilityTitle,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        LtrText(
+                            text = repo.fullName,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        StatusPill(
+                            text = if (repo.isPrivate) strings.privateBadge else strings.publicBadge,
+                            color = if (repo.isPrivate) semantic.onWarningContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+                            containerColor = if (repo.isPrivate) semantic.warningContainer else MaterialTheme.colorScheme.primaryContainer
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = targetTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = targetDesc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = accentBg,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Warning,
+                            contentDescription = null,
+                            tint = accentFg,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = targetWarning,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = accentFg
+                        )
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(strings.cancel)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(targetPrivate) },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.testTag("change_visibility_confirm_button")
+            ) {
+                Icon(
+                    imageVector = targetIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(confirmLabel)
             }
         }
     )

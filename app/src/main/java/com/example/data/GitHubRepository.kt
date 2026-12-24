@@ -260,6 +260,19 @@ class GitHubRepository(
         mapRepoDto(dto)
     }
 
+    suspend fun updateRepositoryVisibility(
+        owner: String,
+        repo: String,
+        isPrivate: Boolean
+    ): GitHubRepo = withContext(Dispatchers.IO) {
+        val dto = api.updateRepo(
+            owner = owner,
+            repo = repo,
+            request = UpdateRepoRequest(isPrivate = isPrivate)
+        )
+        mapRepoDto(dto)
+    }
+
     suspend fun renameDefaultBranch(
         repo: GitHubRepo,
         newBranchName: String

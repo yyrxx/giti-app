@@ -57,6 +57,7 @@ import com.example.config.LocalAppStrings
 import com.example.model.AuthMethod
 import com.example.model.GitHubRepo
 import com.example.model.GitHubUser
+import com.example.ui.components.ChangeRepoVisibilityDialog
 import com.example.ui.components.ConfirmDeleteRepoDialog
 import com.example.ui.components.CreateRepoDialog
 import com.example.ui.components.EmptyStateView
@@ -85,6 +86,7 @@ fun HomeScreen(
     onQuickUpload: (GitHubRepo) -> Unit,
     onCreateRepo: (name: String, desc: String, isPrivate: Boolean, autoInit: Boolean) -> Unit,
     onRenameRepo: (GitHubRepo, String) -> Unit,
+    onToggleRepoVisibility: (GitHubRepo, Boolean) -> Unit,
     onDeleteRepo: (GitHubRepo) -> Unit,
     onViewAllRepos: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -98,6 +100,7 @@ fun HomeScreen(
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var repoToRename by remember { mutableStateOf<GitHubRepo?>(null) }
+    var repoToToggleVisibility by remember { mutableStateOf<GitHubRepo?>(null) }
     var repoToDelete by remember { mutableStateOf<GitHubRepo?>(null) }
 
     val publicCount = if (allRepos.isNotEmpty()) allRepos.count { !it.isPrivate } else user.publicRepos
@@ -386,6 +389,7 @@ fun HomeScreen(
                             onOpen = { onOpenRepo(repo) },
                             onQuickUpload = { onQuickUpload(repo) },
                             onRename = { repoToRename = it },
+                            onToggleVisibility = { repoToToggleVisibility = it },
                             onDelete = { repoToDelete = repo },
                             onCopiedMessage = { msg -> onShowMessage(msg, false) }
                         )
@@ -412,6 +416,17 @@ fun HomeScreen(
             onConfirm = { newName ->
                 repoToRename = null
                 onRenameRepo(repo, newName)
+            }
+        )
+    }
+
+    repoToToggleVisibility?.let { repo ->
+        ChangeRepoVisibilityDialog(
+            repo = repo,
+            onDismiss = { repoToToggleVisibility = null },
+            onConfirm = { makePrivate ->
+                repoToToggleVisibility = null
+                onToggleRepoVisibility(repo, makePrivate)
             }
         )
     }

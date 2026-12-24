@@ -91,6 +91,7 @@ import com.example.config.LocalDevOpsStrings
 import com.example.model.GitHubRepo
 import com.example.model.RepoItemType
 import com.example.model.RepoTreeItem
+import com.example.ui.components.ChangeRepoVisibilityDialog
 import com.example.ui.components.ConfirmDeleteRepoDialog
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.GitiAtmosphereBackground
@@ -135,6 +136,7 @@ fun RepoBrowserScreen(
     onDeleteFolder: (RepoTreeItem) -> Unit,
     onRenameRepo: (GitHubRepo, String) -> Unit,
     onRenameDefaultBranch: (GitHubRepo, String) -> Unit,
+    onToggleRepoVisibility: (GitHubRepo, Boolean) -> Unit,
     onDeleteRepo: (GitHubRepo) -> Unit,
     onOpenDevOps: (GitHubRepo) -> Unit,
     onOpenAiAssistant: (GitHubRepo, branch: String) -> Unit
@@ -149,6 +151,7 @@ fun RepoBrowserScreen(
     var showNewFileDialog by remember { mutableStateOf(false) }
     var showRepoRenameDialog by remember { mutableStateOf(false) }
     var showBranchRenameDialog by remember { mutableStateOf(false) }
+    var showRepoVisibilityDialog by remember { mutableStateOf(false) }
     var showRepoDeleteDialog by remember { mutableStateOf(false) }
     var repoMenuExpanded by remember { mutableStateOf(false) }
     var fileToRename by remember { mutableStateOf<RepoTreeItem?>(null) }
@@ -322,6 +325,26 @@ fun RepoBrowserScreen(
                                             showBranchRenameDialog = true
                                         },
                                         modifier = Modifier.testTag("browser_rename_branch_button")
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = if (repo.isPrivate) strings.repoVisibilityMakePublic else strings.repoVisibilityMakePrivate,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = if (repo.isPrivate) Icons.Rounded.Public else Icons.Rounded.Lock,
+                                                contentDescription = null,
+                                                tint = if (repo.isPrivate) MaterialTheme.colorScheme.primary else semantic.warning
+                                            )
+                                        },
+                                        onClick = {
+                                            repoMenuExpanded = false
+                                            showRepoVisibilityDialog = true
+                                        },
+                                        modifier = Modifier.testTag("browser_visibility_repo_button")
                                     )
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1068,6 +1091,17 @@ fun RepoBrowserScreen(
             onConfirm = { newBranchName ->
                 showBranchRenameDialog = false
                 onRenameDefaultBranch(repo, newBranchName)
+            }
+        )
+    }
+
+    if (showRepoVisibilityDialog) {
+        ChangeRepoVisibilityDialog(
+            repo = repo,
+            onDismiss = { showRepoVisibilityDialog = false },
+            onConfirm = { makePrivate ->
+                showRepoVisibilityDialog = false
+                onToggleRepoVisibility(repo, makePrivate)
             }
         )
     }
