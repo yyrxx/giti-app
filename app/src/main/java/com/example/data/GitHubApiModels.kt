@@ -20,6 +20,13 @@ data class GitHubOwnerDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class GitHubRepoPermissionsDto(
+    val admin: Boolean = false,
+    val push: Boolean = false,
+    val pull: Boolean = true
+)
+
+@JsonClass(generateAdapter = true)
 data class GitHubRepoDto(
     val id: Long,
     val name: String,
@@ -31,7 +38,9 @@ data class GitHubRepoDto(
     val language: String? = null,
     @Json(name = "stargazers_count") val stargazersCount: Int = 0,
     val size: Long = 0L,
-    @Json(name = "updated_at") val updatedAt: String? = null
+    @Json(name = "updated_at") val updatedAt: String? = null,
+    @Json(name = "html_url") val htmlUrl: String? = null,
+    val permissions: GitHubRepoPermissionsDto? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -40,6 +49,16 @@ data class CreateRepoRequest(
     val description: String? = null,
     @Json(name = "private") val isPrivate: Boolean = false,
     @Json(name = "auto_init") val autoInit: Boolean = true
+)
+
+@JsonClass(generateAdapter = true)
+data class UpdateRepoRequest(
+    val name: String
+)
+
+@JsonClass(generateAdapter = true)
+data class RenameBranchRequest(
+    @Json(name = "new_name") val newName: String
 )
 
 @JsonClass(generateAdapter = true)

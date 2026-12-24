@@ -210,7 +210,176 @@ data class AppStrings(
     val errNetwork: String,
     val errValidation: String,
     val errGeneric: String,
-    val errNoBrowser: String
+    val errNoBrowser: String,
+    // Redesign Navigation & Dashboard
+    val navHome: String,
+    val navRepos: String,
+    val navSettings: String,
+    val loginPersonalNote: String,
+    val loginConnecting: String,
+    val loginFeatureFast: String,
+    val loginFeatureSafe: String,
+    val loginFeatureEdit: String,
+    val homeGreeting: String,
+    val homeStatsTitle: String,
+    val statTotalRepos: String,
+    val statPublicRepos: String,
+    val statPrivateRepos: String,
+    val statTotalStars: String,
+    val homeQuickActions: String,
+    val homeNewRepoSubtitle: String,
+    val homeBrowseAllSubtitle: String,
+    val homeRecentRepos: String,
+    val homeViewAll: String,
+    val homeQuickSearchHint: String,
+    val sortTitle: String,
+    val sortUpdated: String,
+    val sortName: String,
+    val sortStars: String,
+    val sortSize: String,
+    val repoActionsTitle: String,
+    val repoViewFiles: String,
+    val repoCopyName: String,
+    val repoCopiedName: String,
+    val repoSizeLabel: String,
+    val browserFilesLabel: String,
+    val browserFoldersLabel: String,
+    val browserFilterEmptyTitle: String,
+    val browserFilterEmptySubtitle: String,
+    val uploadStepSelect: String,
+    val uploadStepPrepare: String,
+    val uploadStepCommit: String,
+    val settingsProfileSection: String,
+    val settingsAppSection: String,
+    val settingsOpenAbout: String,
+    val settingsOpenAboutDesc: String,
+    val moreActions: String,
+    val extra: AppExtraStrings
+) {
+    // Repo Rename
+    val renameRepo: String get() = extra.renameRepo
+    val renameRepoTitle: String get() = extra.renameRepoTitle
+    val renameRepoCurrentLabel: String get() = extra.renameRepoCurrentLabel
+    val renameRepoNewLabel: String get() = extra.renameRepoNewLabel
+    val renameRepoWarning: String get() = extra.renameRepoWarning
+    val renameRepoUnchangedError: String get() = extra.renameRepoUnchangedError
+    val renameRepoSuccess: String get() = extra.renameRepoSuccess
+    val renameRepoNoPermission: String get() = extra.renameRepoNoPermission
+    // File & Folder Move
+    val actionMove: String get() = extra.actionMove
+    val moveFileTitle: String get() = extra.moveFileTitle
+    val moveFolderTitle: String get() = extra.moveFolderTitle
+    val moveCurrentPathLabel: String get() = extra.moveCurrentPathLabel
+    val moveDestinationLabel: String get() = extra.moveDestinationLabel
+    val moveDestinationHint: String get() = extra.moveDestinationHint
+    val moveQuickPickFolders: String get() = extra.moveQuickPickFolders
+    val moveOverwriteTitle: String get() = extra.moveOverwriteTitle
+    val moveOverwriteWarning: String get() = extra.moveOverwriteWarning
+    val moveOverwriteConfirm: String get() = extra.moveOverwriteConfirm
+    val moveSuccess: String get() = extra.moveSuccess
+    val moveFolderIntoSelfError: String get() = extra.moveFolderIntoSelfError
+    val moveSameLocationError: String get() = extra.moveSameLocationError
+    val moveEmptyFolderError: String get() = extra.moveEmptyFolderError
+    val invalidPathError: String get() = extra.invalidPathError
+    val pathConflictError: String get() = extra.pathConflictError
+    val renameCurrentPathLabel: String get() = extra.renameCurrentPathLabel
+    val renameFolderMoveHint: String get() = extra.renameFolderMoveHint
+    // Settings Redesign
+    val settingsGroupAccount: String get() = extra.settingsGroupAccount
+    val settingsOpenGitHubProfile: String get() = extra.settingsOpenGitHubProfile
+    val settingsConnectionActive: String get() = extra.settingsConnectionActive
+    val settingsGroupApp: String get() = extra.settingsGroupApp
+    val settingsCacheTitle: String get() = extra.settingsCacheTitle
+    val settingsCacheComputing: String get() = extra.settingsCacheComputing
+    val settingsClearCache: String get() = extra.settingsClearCache
+    val settingsCacheCleared: String get() = extra.settingsCacheCleared
+    val settingsReleasesTitle: String get() = extra.settingsReleasesTitle
+    val settingsReleasesDesc: String get() = extra.settingsReleasesDesc
+    val settingsGroupPrivacy: String get() = extra.settingsGroupPrivacy
+    val settingsSecuritySummary: String get() = extra.settingsSecuritySummary
+    val settingsAdvancedAuthToggle: String get() = extra.settingsAdvancedAuthToggle
+    val settingsGroupSupport: String get() = extra.settingsGroupSupport
+    val settingsOfficialRepoTitle: String get() = extra.settingsOfficialRepoTitle
+    val settingsOfficialRepoDesc: String get() = extra.settingsOfficialRepoDesc
+    // About & Credits
+    val aboutDescription: String get() = extra.aboutDescription
+    val aboutIndependenceNotice: String get() = extra.aboutIndependenceNotice
+    val aboutTrademarkDisclaimer: String get() = extra.aboutTrademarkDisclaimer
+    val aboutOpenSourceTitle: String get() = extra.aboutOpenSourceTitle
+    val aboutOpenSourceSubtitle: String get() = extra.aboutOpenSourceSubtitle
+    val aboutViewSourceCode: String get() = extra.aboutViewSourceCode
+    val aboutCreditsTitle: String get() = extra.aboutCreditsTitle
+    // Per-repository default branch rename
+    val renameBranch: String get() = extra.renameBranch
+    val renameBranchTitle: String get() = extra.renameBranchTitle
+    val renameBranchCurrentLabel: String get() = extra.renameBranchCurrentLabel
+    val renameBranchNewLabel: String get() = extra.renameBranchNewLabel
+    val renameBranchHint: String get() = extra.renameBranchHint
+    val renameBranchWarning: String get() = extra.renameBranchWarning
+    val renameBranchInvalidError: String get() = extra.renameBranchInvalidError
+    val renameBranchUnchangedError: String get() = extra.renameBranchUnchangedError
+    val renameBranchSuccess: String get() = extra.renameBranchSuccess
+}
+
+data class AppExtraStrings(
+    val renameRepo: String,
+    val renameRepoTitle: String,
+    val renameRepoCurrentLabel: String,
+    val renameRepoNewLabel: String,
+    val renameRepoWarning: String,
+    val renameRepoUnchangedError: String,
+    val renameRepoSuccess: String,
+    val renameRepoNoPermission: String,
+    val actionMove: String,
+    val moveFileTitle: String,
+    val moveFolderTitle: String,
+    val moveCurrentPathLabel: String,
+    val moveDestinationLabel: String,
+    val moveDestinationHint: String,
+    val moveQuickPickFolders: String,
+    val moveOverwriteTitle: String,
+    val moveOverwriteWarning: String,
+    val moveOverwriteConfirm: String,
+    val moveSuccess: String,
+    val moveFolderIntoSelfError: String,
+    val moveSameLocationError: String,
+    val moveEmptyFolderError: String,
+    val invalidPathError: String,
+    val pathConflictError: String,
+    val renameCurrentPathLabel: String,
+    val renameFolderMoveHint: String,
+    val settingsGroupAccount: String,
+    val settingsOpenGitHubProfile: String,
+    val settingsConnectionActive: String,
+    val settingsGroupApp: String,
+    val settingsCacheTitle: String,
+    val settingsCacheComputing: String,
+    val settingsClearCache: String,
+    val settingsCacheCleared: String,
+    val settingsReleasesTitle: String,
+    val settingsReleasesDesc: String,
+    val settingsGroupPrivacy: String,
+    val settingsSecuritySummary: String,
+    val settingsAdvancedAuthToggle: String,
+    val settingsGroupSupport: String,
+    val settingsOfficialRepoTitle: String,
+    val settingsOfficialRepoDesc: String,
+    val aboutDescription: String,
+    val aboutIndependenceNotice: String,
+    val aboutTrademarkDisclaimer: String,
+    val aboutOpenSourceTitle: String,
+    val aboutOpenSourceSubtitle: String,
+    val aboutViewSourceCode: String,
+    val aboutCreditsTitle: String,
+    val renameBranch: String,
+    val renameBranchTitle: String,
+    val renameBranchCurrentLabel: String,
+    val renameBranchNewLabel: String,
+    val renameBranchHint: String,
+    val renameBranchWarning: String,
+    val renameBranchInvalidError: String,
+    val renameBranchUnchangedError: String,
+    val renameBranchSuccess: String
 )
 
 val ArabicStrings = AppStrings(
@@ -410,7 +579,109 @@ val ArabicStrings = AppStrings(
     errNetwork = "تعذّر الاتصال بالإنترنت أو بخادم GitHub. تحقق من الشبكة وحاول مجدداً.",
     errValidation = "البيانات المرسلة غير صالحة أو الاسم مستخدم مسبقاً.",
     errGeneric = "حدث خطأ غير متوقع:",
-    errNoBrowser = "لم يتم العثور على متصفح لإكمال عملية تسجيل الدخول."
+    errNoBrowser = "لم يتم العثور على متصفح لإكمال عملية تسجيل الدخول.",
+    navHome = "الرئيسية",
+    navRepos = "المستودعات",
+    navSettings = "الإعدادات",
+    loginPersonalNote = "ستُسجّل الدخول بحسابك الشخصي في GitHub عبر متصفح آمن. لا نحفظ كلمة مرورك ولا نرسل أي بيانات لطرف ثالث.",
+    loginConnecting = "جاري التحقق من الجلسة...",
+    loginFeatureFast = "رفع مشاريع ZIP كـ Commit واحد",
+    loginFeatureSafe = "تشفير Android Keystore",
+    loginFeatureEdit = "تصفح وتحرير الملفات مباشرة",
+    homeGreeting = "أهلاً بعودتك،",
+    homeStatsTitle = "ملخص الحساب",
+    statTotalRepos = "الإجمالي",
+    statPublicRepos = "عامة",
+    statPrivateRepos = "خاصة",
+    statTotalStars = "النجوم",
+    homeQuickActions = "إجراءات سريعة",
+    homeNewRepoSubtitle = "أنشئ مشروعاً جديداً على GitHub",
+    homeBrowseAllSubtitle = "بحث وفرز وإدارة كل المستودعات",
+    homeRecentRepos = "أحدث المستودعات",
+    homeViewAll = "عرض الكل",
+    homeQuickSearchHint = "ابحث بسرعة عن مستودع...",
+    sortTitle = "الفرز",
+    sortUpdated = "الأحدث تحديثاً",
+    sortName = "الاسم (A-Z)",
+    sortStars = "الأكثر نجوماً",
+    sortSize = "الأكبر حجماً",
+    repoActionsTitle = "إجراءات المستودع",
+    repoViewFiles = "استعراض الملفات",
+    repoCopyName = "نسخ الاسم الكامل",
+    repoCopiedName = "تم نسخ اسم المستودع",
+    repoSizeLabel = "الحجم",
+    browserFilesLabel = "ملف",
+    browserFoldersLabel = "مجلد",
+    browserFilterEmptyTitle = "لا توجد ملفات مطابقة",
+    browserFilterEmptySubtitle = "جرّب البحث باسم مختلف أو امسح حقل البحث.",
+    uploadStepSelect = "1. اختيار",
+    uploadStepPrepare = "2. معاينة",
+    uploadStepCommit = "3. رفع",
+    settingsProfileSection = "الحساب الحالي",
+    settingsAppSection = "حول التطبيق والتواصل",
+    settingsOpenAbout = "حول Giti App",
+    settingsOpenAboutDesc = "المطور، الحقوق، التراخيص المفتوحة، وروابط التواصل",
+    moreActions = "المزيد",
+    extra = AppExtraStrings(
+        renameRepo = "تغيير اسم المستودع",
+        renameRepoTitle = "تغيير اسم المستودع",
+        renameRepoCurrentLabel = "الاسم الحالي",
+        renameRepoNewLabel = "الاسم الجديد",
+        renameRepoWarning = "تغيير اسم المستودع سيغيّر رابط المستودع على GitHub. قد تتوقف بعض الروابط القديمة أو الإعدادات المرتبطة به إن لم يتم تحديثها.",
+        renameRepoUnchangedError = "الاسم الجديد مطابق للاسم الحالي.",
+        renameRepoSuccess = "تم تغيير اسم المستودع بنجاح.",
+        renameRepoNoPermission = "لا تملك صلاحية تعديل اسم هذا المستودع (يتطلب صلاحية المالك أو Admin).",
+        actionMove = "نقل",
+        moveFileTitle = "نقل الملف",
+        moveFolderTitle = "نقل المجلد",
+        moveCurrentPathLabel = "المسار الحالي",
+        moveDestinationLabel = "المجلد الهدف (اتركه فارغاً للجذر)",
+        moveDestinationHint = "مثال: src/components أو docs",
+        moveQuickPickFolders = "اختيار سريع لمجلد موجود",
+        moveOverwriteTitle = "تعارض في المسار الهدف",
+        moveOverwriteWarning = "توجد ملفات بنفس المسار داخل الوجهة المختارة. هل تريد استبدالها والمتابعة؟",
+        moveOverwriteConfirm = "استبدال ونقل",
+        moveSuccess = "تم النقل بنجاح.",
+        moveFolderIntoSelfError = "لا يمكن نقل المجلد إلى داخله أو إلى أحد مجلداته الفرعية.",
+        moveSameLocationError = "المسار الهدف مطابق للموقع الحالي.",
+        moveEmptyFolderError = "هذا المجلد لا يحتوي على ملفات لنقلها.",
+        invalidPathError = "المسار المدخل غير صالح. تجنب .. أو الرموز غير المدعومة أو الشرطات المائلة الزائدة.",
+        pathConflictError = "يوجد ملف أو مجلد آخر في نفس المسار الهدف.",
+        renameCurrentPathLabel = "المسار الحالي",
+        renameFolderMoveHint = "يمكنك تعديل اسم الملف فقط أو كتابة مسار كامل لنقله إلى مجلد آخر.",
+        settingsGroupAccount = "الحساب",
+        settingsOpenGitHubProfile = "فتح حساب GitHub",
+        settingsConnectionActive = "متصل",
+        settingsGroupApp = "إدارة التطبيق",
+        settingsCacheTitle = "الذاكرة المؤقتة (Cache)",
+        settingsCacheComputing = "جاري الحساب...",
+        settingsClearCache = "مسح",
+        settingsCacheCleared = "تم مسح الملفات المؤقتة بنجاح.",
+        settingsReleasesTitle = "صفحة الإصدارات على GitHub",
+        settingsReleasesDesc = "عرض التحديثات الرسمية وسجل التغييرات",
+        settingsGroupPrivacy = "الخصوصية والأمان",
+        settingsSecuritySummary = "يُحفظ رمز جلسة GitHub محلياً ومشفّراً عبر Android Keystore (AES-256-GCM) ولا يُرسل أبداً إلى أي خادم خارجي سوى GitHub API.",
+        settingsAdvancedAuthToggle = "إعدادات المصادقة المتقدمة (Proxy / PAT)",
+        settingsGroupSupport = "الدعم والمعلومات",
+        settingsOfficialRepoTitle = "مستودع التطبيق الرسمي",
+        settingsOfficialRepoDesc = "yyrxx/giti-app على GitHub",
+        aboutDescription = "تطبيق Android مستقل لإدارة مستودعات GitHub وتصفح الملفات ورفع المشاريع وإدارة Pages وActions بسرعة وأمان من الهاتف.",
+        aboutIndependenceNotice = "تطبيق Giti App هو مشروع مستقل بالكامل طوّره Hassan Jasim ولا يتبع لشركة GitHub, Inc. كما أنه ليس تطبيقاً رسمياً ولا مدعوماً أو معتمداً منها.",
+        aboutTrademarkDisclaimer = "GitHub هي علامة تجارية مسجّلة لشركة GitHub, Inc. جميع الأسماء والعلامات التجارية الأخرى تخص مالكيها المعنيين.",
+        aboutOpenSourceTitle = "التقنيات والمكتبات مفتوحة المصدر",
+        aboutOpenSourceSubtitle = "شكر وتقدير للمشاريع المفتوحة التي يعتمد عليها التطبيق:",
+        aboutViewSourceCode = "المستودع الرسمي للتطبيق",
+        aboutCreditsTitle = "الحقوق والإقرارات",
+        renameBranch = "تغيير اسم الفرع الرئيسي",
+        renameBranchTitle = "تغيير اسم الفرع الرئيسي",
+        renameBranchCurrentLabel = "الفرع الحالي لهذا المستودع",
+        renameBranchNewLabel = "الاسم الجديد (مثل index أو main)",
+        renameBranchHint = "مثال: index أو master أو web",
+        renameBranchWarning = "يتم تغيير اسم الفرع الافتراضي لهذا المستودع المحدد فقط. قد تتأثر إعدادات GitHub Pages أو Actions أو الروابط التي تشير إلى الاسم القديم.",
+        renameBranchInvalidError = "اسم الفرع غير صالح. تجنب المسافات أو الرموز مثل ~ ^ : ? * [ \\ .. أو البدء/الانتهاء بـ / أو . أو الانتهاء بـ .lock.",
+        renameBranchUnchangedError = "الاسم الجديد مطابق لاسم الفرع الحالي.",
+        renameBranchSuccess = "تم تغيير اسم الفرع الرئيسي بنجاح."
+    )
 )
 
 val EnglishStrings = AppStrings(
@@ -610,7 +881,109 @@ val EnglishStrings = AppStrings(
     errNetwork = "Network error or GitHub is unreachable. Check your connection.",
     errValidation = "Invalid input or name already exists.",
     errGeneric = "Unexpected error:",
-    errNoBrowser = "No browser app found to complete sign-in."
+    errNoBrowser = "No browser app found to complete sign-in.",
+    navHome = "Home",
+    navRepos = "Repos",
+    navSettings = "Settings",
+    loginPersonalNote = "You will sign in with your personal GitHub account in a secure browser. Your password is never stored inside the app.",
+    loginConnecting = "Verifying your session...",
+    loginFeatureFast = "Atomic ZIP & folder uploads",
+    loginFeatureSafe = "Android Keystore encrypted",
+    loginFeatureEdit = "Browse & edit files on mobile",
+    homeGreeting = "Welcome back,",
+    homeStatsTitle = "Account Overview",
+    statTotalRepos = "Total",
+    statPublicRepos = "Public",
+    statPrivateRepos = "Private",
+    statTotalStars = "Stars",
+    homeQuickActions = "Quick Actions",
+    homeNewRepoSubtitle = "Spin up a new GitHub project",
+    homeBrowseAllSubtitle = "Search, filter, and manage all repos",
+    homeRecentRepos = "Recent Repositories",
+    homeViewAll = "View all",
+    homeQuickSearchHint = "Quick search repositories...",
+    sortTitle = "Sort",
+    sortUpdated = "Recently updated",
+    sortName = "Name (A-Z)",
+    sortStars = "Most stars",
+    sortSize = "Largest size",
+    repoActionsTitle = "Repository Actions",
+    repoViewFiles = "Browse Files",
+    repoCopyName = "Copy full name",
+    repoCopiedName = "Repository name copied",
+    repoSizeLabel = "Size",
+    browserFilesLabel = "files",
+    browserFoldersLabel = "folders",
+    browserFilterEmptyTitle = "No matching files",
+    browserFilterEmptySubtitle = "Try another filename or clear the search bar.",
+    uploadStepSelect = "1. Select",
+    uploadStepPrepare = "2. Review",
+    uploadStepCommit = "3. Upload",
+    settingsProfileSection = "Current Account",
+    settingsAppSection = "About & Contact",
+    settingsOpenAbout = "About Giti App",
+    settingsOpenAboutDesc = "Developer, legal notices, open-source credits, and contact",
+    moreActions = "More",
+    extra = AppExtraStrings(
+        renameRepo = "Rename repository",
+        renameRepoTitle = "Rename Repository",
+        renameRepoCurrentLabel = "Current name",
+        renameRepoNewLabel = "New repository name",
+        renameRepoWarning = "Renaming this repository will change its GitHub URL. Existing clones, links, or integrations pointing to the old name may break unless updated.",
+        renameRepoUnchangedError = "New name matches the current name.",
+        renameRepoSuccess = "Repository renamed successfully.",
+        renameRepoNoPermission = "You do not have permission to rename this repository (requires owner or Admin access).",
+        actionMove = "Move",
+        moveFileTitle = "Move File",
+        moveFolderTitle = "Move Folder",
+        moveCurrentPathLabel = "Current path",
+        moveDestinationLabel = "Target folder (leave blank for root)",
+        moveDestinationHint = "e.g., src/components or docs",
+        moveQuickPickFolders = "Quick pick an existing folder",
+        moveOverwriteTitle = "Destination Conflict",
+        moveOverwriteWarning = "Existing files were found at the target path. Do you want to overwrite them and continue?",
+        moveOverwriteConfirm = "Overwrite & Move",
+        moveSuccess = "Moved successfully.",
+        moveFolderIntoSelfError = "Cannot move a folder into itself or one of its subfolders.",
+        moveSameLocationError = "Destination matches the current location.",
+        moveEmptyFolderError = "This folder contains no files to move.",
+        invalidPathError = "Invalid path. Avoid '..', unsupported characters, or trailing slashes.",
+        pathConflictError = "Another file or folder already exists at the target path.",
+        renameCurrentPathLabel = "Current path",
+        renameFolderMoveHint = "Edit the filename or type a full path to move it to another folder.",
+        settingsGroupAccount = "Account",
+        settingsOpenGitHubProfile = "Open GitHub profile",
+        settingsConnectionActive = "Connected",
+        settingsGroupApp = "App Management",
+        settingsCacheTitle = "Temporary Cache",
+        settingsCacheComputing = "Calculating...",
+        settingsClearCache = "Clear",
+        settingsCacheCleared = "Temporary cache cleared.",
+        settingsReleasesTitle = "GitHub Releases",
+        settingsReleasesDesc = "View official builds and release notes",
+        settingsGroupPrivacy = "Privacy & Security",
+        settingsSecuritySummary = "Your GitHub session token is stored locally with Android Keystore AES-256-GCM encryption and is never sent anywhere except GitHub API.",
+        settingsAdvancedAuthToggle = "Advanced Auth Settings (Proxy / PAT)",
+        settingsGroupSupport = "Support & Info",
+        settingsOfficialRepoTitle = "Official Repository",
+        settingsOfficialRepoDesc = "yyrxx/giti-app on GitHub",
+        aboutDescription = "An independent Android app for managing GitHub repositories, browsing and editing files, uploading projects, and managing Pages & Actions directly from your phone.",
+        aboutIndependenceNotice = "Giti App is an independent project developed by Hassan Jasim. It is not affiliated with, endorsed by, sponsored by, or officially connected to GitHub, Inc.",
+        aboutTrademarkDisclaimer = "GitHub is a trademark of GitHub, Inc. All other trademarks and brand names belong to their respective owners.",
+        aboutOpenSourceTitle = "Open-Source Technologies",
+        aboutOpenSourceSubtitle = "Built with gratitude using open-source software and fonts:",
+        aboutViewSourceCode = "Official App Repository",
+        aboutCreditsTitle = "Credits & Legal Notices",
+        renameBranch = "Rename default branch",
+        renameBranchTitle = "Rename Default Branch",
+        renameBranchCurrentLabel = "Current branch for this repo",
+        renameBranchNewLabel = "New branch name (e.g. index or main)",
+        renameBranchHint = "e.g., index, master, or web",
+        renameBranchWarning = "Renames the default branch for this repository only. GitHub Pages, Actions workflows, or external links referencing the old branch name may need updating.",
+        renameBranchInvalidError = "Invalid branch name. Avoid spaces, ~ ^ : ? * [ \\ .., leading/trailing / or ., or ending with .lock.",
+        renameBranchUnchangedError = "New branch name matches the current branch.",
+        renameBranchSuccess = "Default branch renamed successfully."
+    )
 )
 
 fun stringsFor(language: AppLanguage): AppStrings =

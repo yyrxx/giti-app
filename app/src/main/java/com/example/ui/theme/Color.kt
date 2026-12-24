@@ -26,7 +26,7 @@ val GitiDarkColorScheme = darkColorScheme(
     surfaceContainerLow = AppColors.DarkSurface,
     surfaceContainer = AppColors.DarkSurfaceVariant,
     surfaceContainerHigh = AppColors.DarkSurfaceElevated,
-    surfaceContainerHighest = ColorMixHelper.elevatedDark,
+    surfaceContainerHighest = AppColors.DarkSurfaceHighest,
     outline = AppColors.DarkOutline,
     outlineVariant = AppColors.DarkOutlineSubtle,
     error = AppColors.ErrorDark,
@@ -57,8 +57,8 @@ val GitiLightColorScheme = lightColorScheme(
     surfaceContainerLowest = AppColors.LightSurface,
     surfaceContainerLow = AppColors.LightSurfaceElevated,
     surfaceContainer = AppColors.LightSurfaceVariant,
-    surfaceContainerHigh = AppColors.LightOutlineSubtle,
-    surfaceContainerHighest = AppColors.LightOutline,
+    surfaceContainerHigh = AppColors.LightSurface,
+    surfaceContainerHighest = AppColors.LightSurfaceHighest,
     outline = AppColors.LightOutline,
     outlineVariant = AppColors.LightOutlineSubtle,
     error = AppColors.ErrorLight,
@@ -66,7 +66,3 @@ val GitiLightColorScheme = lightColorScheme(
     errorContainer = AppColors.ErrorContainerLight,
     onErrorContainer = AppColors.OnErrorContainerLight
 )
-
-private object ColorMixHelper {
-    val elevatedDark = AppColors.DarkOutlineSubtle
-}

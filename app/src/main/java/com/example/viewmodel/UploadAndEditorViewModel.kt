@@ -51,6 +51,9 @@ class UploadAndEditorViewModel(
     private val _editorState = MutableStateFlow(EditorUiState())
     val editorState: StateFlow<EditorUiState> = _editorState.asStateFlow()
 
+    private var cachedBlobShas: Map<String, String> = emptyMap()
+    private var cachedSeededFile: String? = null
+
     fun initUploadTarget(repo: GitHubRepo, branch: String, currentFolder: String, defaultCommitMsg: String) {
         if (_uploadState.value.progress.isLocked) return
         clearPreparedPlan()
@@ -196,44 +199,71 @@ class UploadAndEditorViewModel(
     }
 
     fun startLockedUpload(strings: AppStrings, onCompleted: () -> Unit) {
+        cachedBlobShas = emptyMap()
+        cachedSeededFile = null
+        executeUpload(strings = strings, isRetry = false, onCompleted = onCompleted)
+    }
+
+    fun retryFailedUploads(strings: AppStrings, onCompleted: () -> Unit) {
+        if (!_uploadState.value.progress.canRetryFailed) return
+        executeUpload(strings = strings, isRetry = true, onCompleted = onCompleted)
+    }
+
+    private fun executeUpload(strings: AppStrings, isRetry: Boolean, onCompleted: () -> Unit) {
         val state = _uploadState.value
         val repo = state.repo ?: return
         val plan = state.preparedPlan ?: return
         if (state.progress.isLocked) return
 
         viewModelScope.launch {
+            val prevCompleted = if (isRetry) cachedBlobShas.size + (if (cachedSeededFile != null) 1 else 0) else 0
             _uploadState.update {
                 it.copy(
                     progress = UploadProgressState(
                         stage = UploadStage.PREPARING_BRANCH,
                         isLocked = true,
-                        uploadedFiles = 0,
+                        uploadedFiles = prevCompleted,
                         totalFiles = plan.files.size,
-                        progressFraction = 0.02f,
+                        completedCount = prevCompleted,
+                        remainingCount = (plan.files.size - prevCompleted).coerceAtLeast(0),
+                        progressFraction = if (isRetry) (prevCompleted.toFloat() / plan.files.size.coerceAtLeast(1)).coerceIn(0.05f, 0.8f) else 0.02f,
                         ignoredCount = plan.ignoredCount,
                         strippedRootFolder = plan.strippedRootFolder
                     )
                 )
             }
             try {
-                uploader.uploadPlan(
+                val result = uploader.uploadPlan(
                     owner = repo.ownerLogin,
                     repo = repo.name,
                     branch = state.branch,
                     commitMessage = state.commitMessage,
                     plan = plan,
+                    previouslyUploadedBlobs = if (isRetry) cachedBlobShas else emptyMap(),
+                    previouslySeededFile = if (isRetry) cachedSeededFile else null,
+                    errorMapper = { err -> GitHubErrorMapper.map(err, strings) },
                     onProgress = { progressState ->
                         _uploadState.update { it.copy(progress = progressState) }
                     }
                 )
-                onCompleted()
+                cachedBlobShas = result.uploadedBlobShas
+                cachedSeededFile = result.seededFilePath
+                if (result.isFullSuccess) {
+                    cachedBlobShas = emptyMap()
+                    cachedSeededFile = null
+                    onCompleted()
+                }
             } catch (e: Exception) {
-                fileProcessor.cleanupTempDir(plan.tempDirToClean)
+                val hasCached = cachedBlobShas.isNotEmpty() || cachedSeededFile != null
+                if (!hasCached) {
+                    fileProcessor.cleanupTempDir(plan.tempDirToClean)
+                }
                 _uploadState.update {
                     it.copy(
                         progress = it.progress.copy(
                             stage = UploadStage.ERROR,
                             isLocked = false,
+                            canRetryFailed = hasCached,
                             errorMessage = GitHubErrorMapper.map(e, strings)
                         )
                     )
@@ -255,6 +285,8 @@ class UploadAndEditorViewModel(
     }
 
     private fun clearPreparedPlan() {
+        cachedBlobShas = emptyMap()
+        cachedSeededFile = null
         _uploadState.value.preparedPlan?.tempDirToClean?.let {
             fileProcessor.cleanupTempDir(it)
         }

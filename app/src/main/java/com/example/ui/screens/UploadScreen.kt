@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,11 +20,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
@@ -51,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -60,8 +64,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.config.LocalAppStrings
+import com.example.config.LocalDevOpsStrings
 import com.example.model.UploadStage
 import com.example.ui.components.GitiAtmosphereBackground
+import com.example.ui.components.GlassCard
+import com.example.ui.components.LtrText
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalSemanticColors
 import com.example.utils.FormatUtils
@@ -76,6 +83,7 @@ fun UploadScreen(
     onPickFiles: (List<Uri>) -> Unit,
     onCommitMessageChange: (String) -> Unit,
     onStartUpload: () -> Unit,
+    onRetryFailed: () -> Unit,
     onResetUpload: () -> Unit,
     onExitToRepo: () -> Unit,
     onBlockedBackToast: () -> Unit
@@ -86,13 +94,20 @@ fun UploadScreen(
     val isLocked = state.progress.isLocked
     val stage = state.progress.stage
 
+    val isUploadingState = isLocked || stage == UploadStage.PREPARING_BRANCH ||
+        stage == UploadStage.UPLOADING_BLOBS || stage == UploadStage.CREATING_TREE ||
+        stage == UploadStage.CREATING_COMMIT || stage == UploadStage.UPDATING_REF ||
+        stage == UploadStage.CLEANING_UP
+
+    val activeStep = when {
+        isUploadingState || stage == UploadStage.SUCCESS || stage == UploadStage.ERROR -> 3
+        state.preparedPlan != null -> 2
+        else -> 1
+    }
+
     // قفل صارم لزر الرجوع أثناء تجهيز الأرشيف أو أثناء الرفع
     BackHandler(enabled = true) {
-        if (isLocked) {
-            onBlockedBackToast()
-        } else {
-            onExitToRepo()
-        }
+        if (isLocked) onBlockedBackToast() else onExitToRepo()
     }
 
     // إبقاء الشاشة مضاءة أثناء الرفع المقفول
@@ -108,21 +123,15 @@ fun UploadScreen(
 
     val zipPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) onPickZip(uri)
-    }
+    ) { uri -> if (uri != null) onPickZip(uri) }
 
     val folderPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri != null) onPickFolder(uri)
-    }
+    ) { uri -> if (uri != null) onPickFolder(uri) }
 
     val filesPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris ->
-        if (uris.isNotEmpty()) onPickFiles(uris)
-    }
+    ) { uris -> if (uris.isNotEmpty()) onPickFiles(uris) }
 
     GitiAtmosphereBackground {
         Scaffold(
@@ -131,7 +140,6 @@ fun UploadScreen(
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                     navigationIcon = {
-                        // إخفاء زر الرجوع تماماً أثناء الرفع المقفول
                         if (!isLocked) {
                             IconButton(
                                 onClick = onExitToRepo,
@@ -162,9 +170,9 @@ fun UploadScreen(
                                 style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1
                             )
-                            Text(
+                            LtrText(
                                 text = "${state.repo?.name.orEmpty()} (${state.branch})",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -172,262 +180,335 @@ fun UploadScreen(
                 )
             }
         ) { innerPadding ->
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(innerPadding),
+                contentAlignment = Alignment.TopCenter
             ) {
-                when {
-                    // حالة التقدم / القفل الصارم أثناء التنفيذ
-                    isLocked || stage == UploadStage.PREPARING_BRANCH ||
-                        stage == UploadStage.UPLOADING_BLOBS || stage == UploadStage.CREATING_TREE ||
-                        stage == UploadStage.CREATING_COMMIT || stage == UploadStage.UPDATING_REF ||
-                        stage == UploadStage.CLEANING_UP -> {
-                        UploadLockedProgressCard(state = state)
-                    }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 680.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // شريط المراحل الثلاثي
+                    UploadStepIndicator(activeStep = activeStep)
 
-                    // حالة النجاح النهائية (مفتوح القفل)
-                    stage == UploadStage.SUCCESS -> {
-                        UploadResultCard(
-                            isSuccess = true,
-                            state = state,
-                            onPrimary = onExitToRepo,
-                            onSecondary = onResetUpload
-                        )
-                    }
-
-                    // حالة الفشل النهائية (مفتوح القفل)
-                    stage == UploadStage.ERROR -> {
-                        UploadResultCard(
-                            isSuccess = false,
-                            state = state,
-                            onPrimary = onResetUpload,
-                            onSecondary = onExitToRepo
-                        )
-                    }
-
-                    // حالة الاختيار والمعاينة قبل بدء الرفع
-                    else -> {
-                        Text(
-                            text = strings.uploadSubtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        // ملاحظة معلوماتية فقط حول إزالة المجلد الجذري التلقائية (بدون أي Toggle)
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Shield,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = strings.uploadAutoRootInfo,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
+                    when {
+                        isUploadingState -> {
+                            UploadLockedProgressCard(state = state)
                         }
 
-                        UploadSourceOptionCard(
-                            icon = Icons.Filled.FolderZip,
-                            title = strings.uploadModeZip,
-                            subtitle = strings.uploadModeZipDesc,
-                            accent = MaterialTheme.colorScheme.primary,
-                            testTag = "pick_zip_button",
-                            onClick = {
-                                zipPicker.launch(
-                                    arrayOf(
-                                        "application/zip",
-                                        "application/x-zip-compressed",
-                                        "application/octet-stream"
-                                    )
-                                )
-                            }
-                        )
+                        stage == UploadStage.SUCCESS -> {
+                            UploadResultCard(
+                                isSuccess = true,
+                                state = state,
+                                onPrimary = onExitToRepo,
+                                onSecondary = onResetUpload
+                            )
+                        }
 
-                        UploadSourceOptionCard(
-                            icon = Icons.Filled.FolderOpen,
-                            title = strings.uploadModeFolder,
-                            subtitle = strings.uploadModeFolderDesc,
-                            accent = MaterialTheme.colorScheme.secondary,
-                            testTag = "pick_folder_button",
-                            onClick = { folderPicker.launch(null) }
-                        )
+                        stage == UploadStage.ERROR -> {
+                            UploadResultCard(
+                                isSuccess = false,
+                                state = state,
+                                onPrimary = if (state.progress.canRetryFailed) onRetryFailed else onResetUpload,
+                                onSecondary = onExitToRepo
+                            )
+                        }
 
-                        UploadSourceOptionCard(
-                            icon = Icons.Filled.AttachFile,
-                            title = strings.uploadModeFiles,
-                            subtitle = strings.uploadModeFilesDesc,
-                            accent = MaterialTheme.colorScheme.tertiary,
-                            testTag = "pick_files_button",
-                            onClick = { filesPicker.launch(arrayOf("*/*")) }
-                        )
+                        else -> {
+                            Text(
+                                text = strings.uploadSubtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
 
-                        if (!state.prepareError.isNullOrBlank()) {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(14.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.ErrorOutline,
+                                        imageVector = Icons.Filled.Shield,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = state.prepareError,
+                                        text = strings.uploadAutoRootInfo,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onErrorContainer
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
                             }
-                        }
 
-                        val plan = state.preparedPlan
-                        if (plan != null) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Text(
-                                        text = "${strings.uploadPreviewTitle}: ${plan.sourceLabel}",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                            UploadSourceOptionCard(
+                                icon = Icons.Filled.FolderZip,
+                                title = strings.uploadModeZip,
+                                subtitle = strings.uploadModeZipDesc,
+                                accent = MaterialTheme.colorScheme.primary,
+                                testTag = "pick_zip_button",
+                                onClick = {
+                                    zipPicker.launch(
+                                        arrayOf(
+                                            "application/zip",
+                                            "application/x-zip-compressed",
+                                            "application/octet-stream"
+                                        )
                                     )
+                                }
+                            )
+
+                            UploadSourceOptionCard(
+                                icon = Icons.Filled.FolderOpen,
+                                title = strings.uploadModeFolder,
+                                subtitle = strings.uploadModeFolderDesc,
+                                accent = MaterialTheme.colorScheme.secondary,
+                                testTag = "pick_folder_button",
+                                onClick = { folderPicker.launch(null) }
+                            )
+
+                            UploadSourceOptionCard(
+                                icon = Icons.Filled.AttachFile,
+                                title = strings.uploadModeFiles,
+                                subtitle = strings.uploadModeFilesDesc,
+                                accent = MaterialTheme.colorScheme.tertiary,
+                                testTag = "pick_files_button",
+                                onClick = { filesPicker.launch(arrayOf("*/*")) }
+                            )
+
+                            if (!state.prepareError.isNullOrBlank()) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
+                                ) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Text(strings.uploadFilesCountLabel, style = MaterialTheme.typography.bodySmall)
+                                        Icon(
+                                            imageVector = Icons.Filled.ErrorOutline,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
                                         Text(
-                                            text = plan.files.size.toString(),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold
+                                            text = state.prepareError,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onErrorContainer
                                         )
                                     }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                }
+                            }
+
+                            val plan = state.preparedPlan
+                            if (plan != null) {
+                                GlassCard(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(22.dp),
+                                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(18.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Text(strings.uploadTotalSizeLabel, style = MaterialTheme.typography.bodySmall)
                                         Text(
-                                            text = FormatUtils.formatBytes(plan.totalBytes),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
+                                            text = "${strings.uploadPreviewTitle}: ${plan.sourceLabel}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
-                                    }
-                                    if (plan.ignoredCount > 0) {
+
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Text(strings.uploadIgnoredCountLabel, style = MaterialTheme.typography.bodySmall)
-                                            Text(
-                                                text = plan.ignoredCount.toString(),
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = semantic.warning
+                                            UploadMetricBox(
+                                                label = strings.uploadFilesCountLabel,
+                                                value = plan.files.size.toString(),
+                                                accent = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.weight(1f)
                                             )
-                                        }
-                                    }
-                                    if (!plan.strippedRootFolder.isNullOrBlank()) {
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = semantic.success.copy(alpha = 0.14f)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Info,
-                                                    contentDescription = null,
-                                                    tint = semantic.success,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Text(
-                                                    text = "${strings.uploadRootStrippedNote} ${plan.strippedRootFolder}/",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = semantic.success,
-                                                    fontWeight = FontWeight.SemiBold
+                                            UploadMetricBox(
+                                                label = strings.uploadTotalSizeLabel,
+                                                value = FormatUtils.formatBytes(plan.totalBytes),
+                                                accent = MaterialTheme.colorScheme.secondary,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (plan.ignoredCount > 0) {
+                                                UploadMetricBox(
+                                                    label = strings.uploadIgnoredCountLabel,
+                                                    value = plan.ignoredCount.toString(),
+                                                    accent = semantic.warning,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                             }
                                         }
-                                    }
 
-                                    OutlinedTextField(
-                                        value = state.commitMessage,
-                                        onValueChange = onCommitMessageChange,
-                                        label = { Text(strings.uploadCommitMessageLabel) },
-                                        singleLine = true,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("upload_commit_message_input")
-                                    )
+                                        if (!plan.strippedRootFolder.isNullOrBlank()) {
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = semantic.success.copy(alpha = 0.14f)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(10.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Info,
+                                                        contentDescription = null,
+                                                        tint = semantic.success,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Text(
+                                                        text = "${strings.uploadRootStrippedNote} ${plan.strippedRootFolder}/",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = semantic.success,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
+                                        }
 
-                                    Button(
-                                        onClick = onStartUpload,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(52.dp)
-                                            .testTag("start_fast_upload_button"),
-                                        shape = RoundedCornerShape(14.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.CloudUpload,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp)
+                                        OutlinedTextField(
+                                            value = state.commitMessage,
+                                            onValueChange = onCommitMessageChange,
+                                            label = { Text(strings.uploadCommitMessageLabel) },
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("upload_commit_message_input")
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(strings.uploadStartButton)
+
+                                        Button(
+                                            onClick = onStartUpload,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(54.dp)
+                                                .testTag("start_fast_upload_button"),
+                                            shape = RoundedCornerShape(16.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.CloudUpload,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(strings.uploadStartButton, fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
+                            } else {
+                                Text(
+                                    text = strings.uploadSelectFirst,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 6.dp)
+                                )
                             }
-                        } else {
-                            Text(
-                                text = strings.uploadSelectFirst,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp)
-                            )
                         }
                     }
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
-                Spacer(modifier = Modifier.height(24.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun UploadStepIndicator(activeStep: Int) {
+    val strings = LocalAppStrings.current
+    val steps = listOf(
+        1 to strings.uploadStepSelect,
+        2 to strings.uploadStepPrepare,
+        3 to strings.uploadStepCommit
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        steps.forEach { (step, label) ->
+            val isCurrent = step == activeStep
+            val isDone = step < activeStep
+            val accent = when {
+                isDone -> LocalSemanticColors.current.success
+                isCurrent -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+            }
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+                color = if (isCurrent || isDone) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                border = BorderStroke(
+                    1.dp,
+                    if (isCurrent || isDone) accent.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant
+                )
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (isCurrent || isDone) FontWeight.Bold else FontWeight.Medium,
+                    color = accent,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UploadMetricBox(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = accent,
+                maxLines = 1
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2
+            )
         }
     }
 }
@@ -441,14 +522,12 @@ private fun UploadSourceOptionCard(
     testTag: String,
     onClick: () -> Unit
 ) {
-    Surface(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Row(
             modifier = Modifier
@@ -457,24 +536,25 @@ private fun UploadSourceOptionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = accent.copy(alpha = 0.14f)
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(25.dp)
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
@@ -483,6 +563,11 @@ private fun UploadSourceOptionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -510,20 +595,16 @@ private fun UploadLockedProgressCard(state: UploadUiState) {
         modifier = Modifier
             .fillMaxWidth()
             .testTag("upload_locked_banner"),
-        shape = RoundedCornerShape(14.dp),
-        color = semantic.warning.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, semantic.warning.copy(alpha = 0.45f))
+        shape = RoundedCornerShape(16.dp),
+        color = semantic.warning.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, semantic.warning.copy(alpha = 0.42f))
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.Lock,
-                contentDescription = null,
-                tint = semantic.warning
-            )
+            Icon(imageVector = Icons.Filled.Lock, contentDescription = null, tint = semantic.warning)
             Text(
                 text = strings.uploadLockBanner,
                 style = MaterialTheme.typography.bodySmall,
@@ -532,62 +613,89 @@ private fun UploadLockedProgressCard(state: UploadUiState) {
         }
     }
 
-    Surface(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-        tonalElevation = 4.dp
+        shape = RoundedCornerShape(24.dp),
+        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(56.dp),
-                strokeWidth = 4.dp,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "$percent%",
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
-            )
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(92.dp),
+                    strokeWidth = 5.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+                Text(
+                    text = "$percent%",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             Text(
                 text = stageLabel,
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             LinearProgressIndicator(
                 progress = { progress.progressFraction.coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp),
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(999.dp)),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
             if (progress.totalFiles > 0) {
+                val ds = LocalDevOpsStrings.current
                 Text(
                     text = "${strings.uploadProgressCountLabel}: ${progress.uploadedFiles} / ${progress.totalFiles}",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    UploadMetricBox(
+                        label = ds.uploadCompletedCount,
+                        value = progress.completedCount.toString(),
+                        accent = semantic.success,
+                        modifier = Modifier.weight(1f)
+                    )
+                    UploadMetricBox(
+                        label = ds.uploadRemainingCount,
+                        value = progress.remainingCount.toString(),
+                        accent = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    UploadMetricBox(
+                        label = ds.uploadFailedCount,
+                        value = progress.failedCount.toString(),
+                        accent = if (progress.failedCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
             if (progress.currentFileName.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "${strings.uploadCurrentFileLabel} ${progress.currentFileName}",
+                    LtrText(
+                        text = progress.currentFileName,
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(10.dp)
+                        modifier = Modifier.padding(12.dp)
                     )
                 }
             }
@@ -607,28 +715,36 @@ private fun UploadResultCard(
     val accent = if (isSuccess) semantic.success else MaterialTheme.colorScheme.error
     val progress = state.progress
 
-    Surface(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag(if (isSuccess) "upload_success_card" else "upload_error_card"),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(24.dp),
+        borderColor = accent.copy(alpha = 0.48f)
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = if (isSuccess) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(64.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isSuccess) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
             Text(
                 text = if (isSuccess) strings.uploadStageSuccess else strings.uploadStageError,
                 style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
                 color = accent,
                 textAlign = TextAlign.Center
             )
@@ -640,12 +756,12 @@ private fun UploadResultCard(
             )
             if (isSuccess) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
@@ -666,10 +782,55 @@ private fun UploadResultCard(
                             )
                         }
                         if (!progress.commitSha.isNullOrBlank()) {
-                            Text(
+                            LtrText(
                                 text = "${strings.uploadCommitShaLabel} ${progress.commitSha.take(10)}",
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily)
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                color = MaterialTheme.colorScheme.primary
                             )
+                        }
+                    }
+                }
+            }
+            if (!isSuccess && progress.failedFiles.isNotEmpty()) {
+                val ds = LocalDevOpsStrings.current
+                Text(
+                    text = ds.uploadPartialFailureNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = semantic.warning,
+                    textAlign = TextAlign.Center
+                )
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "${ds.uploadFailedFilesTitle} (${progress.failedFiles.size})",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        progress.failedFiles.take(15).forEach { failed ->
+                            Column {
+                                LtrText(
+                                    text = failed.path,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = failed.errorMessage,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -679,11 +840,19 @@ private fun UploadResultCard(
                 onClick = onPrimary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
                     .testTag("upload_result_primary_button"),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(16.dp)
             ) {
-                Text(if (isSuccess) strings.uploadReturnToRepo else strings.retry)
+                val ds = LocalDevOpsStrings.current
+                Text(
+                    text = when {
+                        isSuccess -> strings.uploadReturnToRepo
+                        progress.canRetryFailed -> ds.uploadRetryFailedOnly
+                        else -> strings.retry
+                    },
+                    fontWeight = FontWeight.Bold
+                )
             }
             OutlinedButton(
                 onClick = onSecondary,
@@ -691,7 +860,7 @@ private fun UploadResultCard(
                     .fillMaxWidth()
                     .height(48.dp)
                     .testTag("upload_result_secondary_button"),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Text(if (isSuccess) strings.uploadAnother else strings.uploadReturnToRepo)
             }

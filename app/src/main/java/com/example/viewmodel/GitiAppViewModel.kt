@@ -16,6 +16,7 @@ import com.example.model.AppSettings
 import com.example.model.GitHubRepo
 import com.example.model.GitHubUser
 import com.example.model.RepoFilter
+import com.example.model.RepoSort
 import com.example.model.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,7 @@ data class MainUiState(
     val isReposLoading: Boolean = false,
     val repoSearchQuery: String = "",
     val repoFilter: RepoFilter = RepoFilter.ALL,
+    val repoSort: RepoSort = RepoSort.UPDATED,
     val isRepoActionBusy: Boolean = false,
     val snackbarMessage: String? = null,
     val snackbarIsError: Boolean = false
@@ -43,7 +45,7 @@ data class MainUiState(
     val filteredRepos: List<GitHubRepo>
         get() {
             val q = repoSearchQuery.trim().lowercase()
-            return repos.filter { repo ->
+            val matched = repos.filter { repo ->
                 val matchesFilter = when (repoFilter) {
                     RepoFilter.ALL -> true
                     RepoFilter.PUBLIC -> !repo.isPrivate
@@ -54,6 +56,12 @@ data class MainUiState(
                     (repo.description?.lowercase()?.contains(q) == true) ||
                     (repo.language?.lowercase()?.contains(q) == true)
                 matchesFilter && matchesQuery
+            }
+            return when (repoSort) {
+                RepoSort.UPDATED -> matched.sortedByDescending { it.updatedAt.orEmpty() }
+                RepoSort.NAME -> matched.sortedBy { it.name.lowercase() }
+                RepoSort.STARS -> matched.sortedByDescending { it.stargazersCount }
+                RepoSort.SIZE -> matched.sortedByDescending { it.sizeKb }
             }
         }
 }
@@ -265,6 +273,10 @@ class GitiAppViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(repoFilter = filter) }
     }
 
+    fun updateRepoSort(sort: RepoSort) {
+        _uiState.update { it.copy(repoSort = sort) }
+    }
+
     fun createRepository(
         name: String,
         description: String,
@@ -299,6 +311,99 @@ class GitiAppViewModel(application: Application) : AndroidViewModel(application)
                         snackbarMessage = GitHubErrorMapper.map(e, strings()),
                         snackbarIsError = true
                     )
+                }
+            }
+        }
+    }
+
+    fun renameRepository(
+        repo: GitHubRepo,
+        newName: String,
+        onRenamed: (GitHubRepo) -> Unit = {}
+    ) {
+        when (val validation = com.example.utils.RepoPathUtils.validateRepoName(newName, repo.name)) {
+            is com.example.utils.RepoNameValidationResult.Invalid -> {
+                val msg = when (validation.error) {
+                    com.example.utils.RepoNameError.UNCHANGED -> strings().renameRepoUnchangedError
+                    else -> strings().createRepoNameError
+                }
+                _uiState.update { it.copy(snackbarMessage = msg, snackbarIsError = true) }
+                return
+            }
+            is com.example.utils.RepoNameValidationResult.Valid -> {
+                viewModelScope.launch {
+                    _uiState.update { it.copy(isRepoActionBusy = true) }
+                    try {
+                        val updated = gitHubRepository.renameRepository(
+                            owner = repo.ownerLogin,
+                            repo = repo.name,
+                            newName = validation.name
+                        )
+                        _uiState.update { state ->
+                            state.copy(
+                                isRepoActionBusy = false,
+                                repos = state.repos.map { if (it.id == repo.id) updated else it },
+                                snackbarMessage = strings().renameRepoSuccess,
+                                snackbarIsError = false
+                            )
+                        }
+                        onRenamed(updated)
+                    } catch (e: Exception) {
+                        _uiState.update {
+                            it.copy(
+                                isRepoActionBusy = false,
+                                snackbarMessage = GitHubErrorMapper.map(
+                                    e,
+                                    strings(),
+                                    isRenameRepoContext = true
+                                ),
+                                snackbarIsError = true
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun renameDefaultBranch(
+        repo: GitHubRepo,
+        newBranchName: String,
+        onRenamed: (updatedRepo: GitHubRepo, oldBranch: String, newBranch: String) -> Unit = { _, _, _ -> }
+    ) {
+        val oldBranch = repo.defaultBranch.ifBlank { "main" }
+        when (val validation = com.example.utils.RepoPathUtils.validateBranchName(newBranchName, oldBranch)) {
+            is com.example.utils.BranchNameValidationResult.Invalid -> {
+                val msg = when (validation.error) {
+                    com.example.utils.BranchNameError.UNCHANGED -> strings().renameBranchUnchangedError
+                    else -> strings().renameBranchInvalidError
+                }
+                _uiState.update { it.copy(snackbarMessage = msg, snackbarIsError = true) }
+                return
+            }
+            is com.example.utils.BranchNameValidationResult.Valid -> {
+                viewModelScope.launch {
+                    _uiState.update { it.copy(isRepoActionBusy = true) }
+                    try {
+                        val updated = gitHubRepository.renameDefaultBranch(repo, validation.name)
+                        _uiState.update { state ->
+                            state.copy(
+                                isRepoActionBusy = false,
+                                repos = state.repos.map { if (it.id == repo.id) updated else it },
+                                snackbarMessage = strings().renameBranchSuccess,
+                                snackbarIsError = false
+                            )
+                        }
+                        onRenamed(updated, oldBranch, updated.defaultBranch)
+                    } catch (e: Exception) {
+                        _uiState.update {
+                            it.copy(
+                                isRepoActionBusy = false,
+                                snackbarMessage = GitHubErrorMapper.map(e, strings()),
+                                snackbarIsError = true
+                            )
+                        }
+                    }
                 }
             }
         }

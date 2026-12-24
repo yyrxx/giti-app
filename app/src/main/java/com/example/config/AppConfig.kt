@@ -9,8 +9,11 @@ object AppConfig {
     const val APP_VERSION = "1.0.0"
 
     // بيانات المطور والحقوق
-    const val DEVELOPER_NAME = "حسن محمد"
-    const val COPYRIGHT_LINE = "© حسن محمد"
+    const val DEVELOPER_NAME = "Hassan Jasim"
+    const val COPYRIGHT_YEAR = "2026"
+    const val COPYRIGHT_LINE = "© 2026 Hassan Jasim. All rights reserved."
+    const val APP_REPO_URL = "https://github.com/yyrxx/giti-app"
+    const val APP_RELEASES_URL = "https://github.com/yyrxx/giti-app/releases"
     const val CONTACT_EMAIL = "hdtvanlll@gmail.com"
     const val WHATSAPP_PHONE = "7844127211"
     const val WHATSAPP_URL = "https://wa.me/9647844127211"
@@ -28,7 +31,7 @@ object AppConfig {
     const val OAUTH_HTTPS_HOST = "client-secret.hdtvanlll.workers.dev"
     const val OAUTH_HTTPS_PATH = "/callback"
     const val OAUTH_REDIRECT_URI = "https://client-secret.hdtvanlll.workers.dev/callback"
-    const val OAUTH_SCOPES = "repo delete_repo read:user"
+    const val OAUTH_SCOPES = "repo delete_repo read:user workflow"
 
     // رابط خادم تبادل رمز OAuth (Cloudflare Worker)
     // يستقبل POST JSON: {"code":"...","redirect_uri":"https://client-secret.hdtvanlll.workers.dev/callback"}

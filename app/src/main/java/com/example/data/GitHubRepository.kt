@@ -9,6 +9,8 @@ import com.example.model.GitHubRepo
 import com.example.model.GitHubUser
 import com.example.model.RepoItemType
 import com.example.model.RepoTreeItem
+import com.example.utils.RepoPathUtils
+import com.squareup.moshi.JsonWriter
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +19,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.Buffer
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -28,6 +31,9 @@ import java.util.concurrent.TimeUnit
 class GitHubRepository(
     val tokenStore: SecureTokenStore
 ) {
+    @Volatile
+    private var currentUserLogin: String? = null
+
     private val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
         .build()
@@ -147,6 +153,7 @@ class GitHubRepository(
 
     suspend fun fetchCurrentUser(): GitHubUser = withContext(Dispatchers.IO) {
         val dto = api.getCurrentUser()
+        currentUserLogin = dto.login
         GitHubUser(
             id = dto.id,
             login = dto.login,
@@ -186,7 +193,29 @@ class GitHubRepository(
     }
 
     fun signOut() {
+        currentUserLogin = null
         tokenStore.clearSession()
+    }
+
+    private fun mapRepoDto(dto: GitHubRepoDto): GitHubRepo {
+        val canAdmin = dto.permissions?.admin
+            ?: currentUserLogin?.equals(dto.owner.login, ignoreCase = true)
+            ?: false
+        return GitHubRepo(
+            id = dto.id,
+            name = dto.name,
+            fullName = dto.fullName,
+            ownerLogin = dto.owner.login,
+            description = dto.description,
+            isPrivate = dto.isPrivate,
+            defaultBranch = dto.defaultBranch.ifBlank { "main" },
+            language = dto.language,
+            stargazersCount = dto.stargazersCount,
+            sizeKb = dto.size,
+            updatedAt = dto.updatedAt,
+            htmlUrl = dto.htmlUrl,
+            canAdmin = canAdmin
+        )
     }
 
     suspend fun fetchRepositories(): List<GitHubRepo> = withContext(Dispatchers.IO) {
@@ -194,23 +223,7 @@ class GitHubRepository(
         var page = 1
         while (page <= 5) {
             val batch = api.getUserRepos(page = page)
-            all.addAll(
-                batch.map { dto ->
-                    GitHubRepo(
-                        id = dto.id,
-                        name = dto.name,
-                        fullName = dto.fullName,
-                        ownerLogin = dto.owner.login,
-                        description = dto.description,
-                        isPrivate = dto.isPrivate,
-                        defaultBranch = dto.defaultBranch.ifBlank { "main" },
-                        language = dto.language,
-                        stargazersCount = dto.stargazersCount,
-                        sizeKb = dto.size,
-                        updatedAt = dto.updatedAt
-                    )
-                }
-            )
+            all.addAll(batch.map(::mapRepoDto))
             if (batch.size < 100) break
             page++
         }
@@ -231,19 +244,35 @@ class GitHubRepository(
                 autoInit = autoInit
             )
         )
-        GitHubRepo(
-            id = dto.id,
-            name = dto.name,
-            fullName = dto.fullName,
-            ownerLogin = dto.owner.login,
-            description = dto.description,
-            isPrivate = dto.isPrivate,
-            defaultBranch = dto.defaultBranch.ifBlank { "main" },
-            language = dto.language,
-            stargazersCount = dto.stargazersCount,
-            sizeKb = dto.size,
-            updatedAt = dto.updatedAt
+        mapRepoDto(dto)
+    }
+
+    suspend fun renameRepository(
+        owner: String,
+        repo: String,
+        newName: String
+    ): GitHubRepo = withContext(Dispatchers.IO) {
+        val dto = api.updateRepo(
+            owner = owner,
+            repo = repo,
+            request = UpdateRepoRequest(name = newName.trim())
         )
+        mapRepoDto(dto)
+    }
+
+    suspend fun renameDefaultBranch(
+        repo: GitHubRepo,
+        newBranchName: String
+    ): GitHubRepo = withContext(Dispatchers.IO) {
+        val currentBranch = repo.defaultBranch.ifBlank { "main" }
+        val targetBranch = newBranchName.trim()
+        val renamed = api.renameBranch(
+            owner = repo.ownerLogin,
+            repo = repo.name,
+            branch = encodePathSegments(currentBranch),
+            request = RenameBranchRequest(newName = targetBranch)
+        )
+        repo.copy(defaultBranch = renamed.name.ifBlank { targetBranch })
     }
 
     suspend fun deleteRepository(owner: String, repo: String) = withContext(Dispatchers.IO) {
@@ -359,7 +388,7 @@ class GitHubRepository(
 
     /**
      * حذف مجلد بالكامل بشكل شجري ومتكرر في Commit واحد باستخدام Git Data API
-     * (إرسال جميع ملفات المجلد بقيمة sha = null داخل شجرة مبنية على base_tree).
+     * (إرسال جميع ملفات المجلد بقيمة `"sha": null` صريحة داخل شجرة مبنية على base_tree).
      */
     suspend fun deleteFolderRecursively(
         owner: String,
@@ -369,14 +398,11 @@ class GitHubRepository(
         allTreeItems: List<RepoTreeItem>,
         commitMessage: String
     ): Int = withContext(Dispatchers.IO) {
-        val prefix = folderPath.trimEnd('/') + "/"
+        val prefix = RepoPathUtils.normalizePath(folderPath) + "/"
         val filesToDelete = allTreeItems.filter {
             it.type == RepoItemType.FILE && it.path.startsWith(prefix)
         }
         if (filesToDelete.isEmpty()) return@withContext 0
-
-        val ref = api.getBranchRef(owner, repo, encodePathSegments(branch))
-        val headCommit = api.getCommit(owner, repo, ref.refObject.sha)
 
         val entries = filesToDelete.map { file ->
             CreateTreeEntryRequest(
@@ -386,35 +412,19 @@ class GitHubRepository(
                 sha = null
             )
         }
-
-        val newTree = api.createTree(
+        commitTreeEntries(
             owner = owner,
             repo = repo,
-            request = CreateTreeRequest(
-                baseTree = headCommit.tree.sha,
-                tree = entries
-            )
-        )
-        val newCommit = api.createCommit(
-            owner = owner,
-            repo = repo,
-            request = CreateCommitRequest(
-                message = commitMessage.ifBlank { "Delete folder $folderPath via Giti App" },
-                tree = newTree.sha,
-                parents = listOf(headCommit.sha)
-            )
-        )
-        api.updateBranchRef(
-            owner = owner,
-            repo = repo,
-            branch = encodePathSegments(branch),
-            request = UpdateRefRequest(sha = newCommit.sha, force = false)
+            branch = branch,
+            entries = entries,
+            commitMessage = commitMessage.ifBlank { "Delete folder $folderPath via Giti App" }
         )
         filesToDelete.size
     }
 
     /**
-     * إعادة تسمية أو نقل ملف في Commit واحد ذرّي عبر Git Data API.
+     * إعادة تسمية أو نقل ملف في Commit واحد ذرّي عبر Git Data API
+     * مع إرسال `"sha": null` صريحة للمسار القديم حتى يُحذف فعلياً في GitHub.
      */
     suspend fun renameFile(
         owner: String,
@@ -425,29 +435,94 @@ class GitHubRepository(
         fileSha: String,
         commitMessage: String
     ) = withContext(Dispatchers.IO) {
-        val cleanOld = oldPath.trim().trimStart('/')
-        val cleanNew = newPath.trim().trimStart('/')
+        val cleanOld = RepoPathUtils.normalizePath(oldPath)
+        val cleanNew = RepoPathUtils.normalizePath(newPath)
         if (cleanNew.isBlank() || cleanNew == cleanOld) return@withContext
 
-        val ref = api.getBranchRef(owner, repo, encodePathSegments(branch))
-        val headCommit = api.getCommit(owner, repo, ref.refObject.sha)
-
-        val newTree = api.createTree(
+        commitTreeEntries(
             owner = owner,
             repo = repo,
-            request = CreateTreeRequest(
-                baseTree = headCommit.tree.sha,
-                tree = listOf(
-                    CreateTreeEntryRequest(path = cleanNew, mode = "100644", type = "blob", sha = fileSha),
-                    CreateTreeEntryRequest(path = cleanOld, mode = "100644", type = "blob", sha = null)
+            branch = branch,
+            entries = listOf(
+                CreateTreeEntryRequest(path = cleanNew, mode = "100644", type = "blob", sha = fileSha),
+                CreateTreeEntryRequest(path = cleanOld, mode = "100644", type = "blob", sha = null)
+            ),
+            commitMessage = commitMessage.ifBlank { "Rename $cleanOld to $cleanNew via Giti App" }
+        )
+    }
+
+    /**
+     * نقل مجلد كامل (جميع الملفات الداخلية مع الحفاظ على البنية الشجرية) في Commit واحد ذرّي.
+     */
+    suspend fun moveFolder(
+        owner: String,
+        repo: String,
+        branch: String,
+        moveMapping: List<Pair<RepoTreeItem, String>>,
+        conflictingFilePathsToClear: List<String> = emptyList(),
+        commitMessage: String
+    ): Int = withContext(Dispatchers.IO) {
+        if (moveMapping.isEmpty()) return@withContext 0
+        val entries = mutableListOf<CreateTreeEntryRequest>()
+
+        // إزالة المسارات القديمة أولاً بقيمة sha = null
+        val newPathsSet = moveMapping.map { it.second }.toSet()
+        conflictingFilePathsToClear
+            .filter { it !in newPathsSet }
+            .forEach { conflictPath ->
+                entries.add(
+                    CreateTreeEntryRequest(path = conflictPath, mode = "100644", type = "blob", sha = null)
                 )
+            }
+        moveMapping.forEach { (item, _) ->
+            if (item.path !in newPathsSet) {
+                entries.add(
+                    CreateTreeEntryRequest(path = item.path, mode = "100644", type = "blob", sha = null)
+                )
+            }
+        }
+        // إضافة الملفات في مواقعها الجديدة بنفس الـ Blob SHA بدون إعادة رفع البيانات
+        moveMapping.forEach { (item, newPath) ->
+            entries.add(
+                CreateTreeEntryRequest(path = newPath, mode = "100644", type = "blob", sha = item.sha)
             )
+        }
+
+        commitTreeEntries(
+            owner = owner,
+            repo = repo,
+            branch = branch,
+            entries = entries,
+            commitMessage = commitMessage.ifBlank { "Move folder via Giti App" }
+        )
+        moveMapping.size
+    }
+
+    private suspend fun commitTreeEntries(
+        owner: String,
+        repo: String,
+        branch: String,
+        entries: List<CreateTreeEntryRequest>,
+        commitMessage: String
+    ) {
+        val ref = api.getBranchRef(owner, repo, encodePathSegments(branch))
+        val headCommit = api.getCommit(owner, repo, ref.refObject.sha)
+        val rawJson = serializeCreateTreeRequest(
+            CreateTreeRequest(
+                baseTree = headCommit.tree.sha,
+                tree = entries
+            )
+        )
+        val newTree = api.createTreeRaw(
+            owner = owner,
+            repo = repo,
+            body = rawJson.toRequestBody("application/json; charset=utf-8".toMediaType())
         )
         val newCommit = api.createCommit(
             owner = owner,
             repo = repo,
             request = CreateCommitRequest(
-                message = commitMessage.ifBlank { "Rename $cleanOld to $cleanNew via Giti App" },
+                message = commitMessage,
                 tree = newTree.sha,
                 parents = listOf(headCommit.sha)
             )
@@ -479,6 +554,40 @@ class GitHubRepository(
                 .joinToString("/") { segment ->
                     URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
                 }
+        }
+
+        /**
+         * يبني JSON لطلب GitHub POST /git/trees بشكل صريح:
+         * - يحذف `base_tree` إذا كان null.
+         * - يُرسل `"sha":null` صراحةً لإزالة الملفات القديمة عند إعادة التسمية أو النقل أو الحذف.
+         */
+        fun serializeCreateTreeRequest(request: CreateTreeRequest): String {
+            val buffer = Buffer()
+            val writer = JsonWriter.of(buffer)
+            writer.serializeNulls = true
+            writer.beginObject()
+            if (request.baseTree != null) {
+                writer.name("base_tree").value(request.baseTree)
+            }
+            writer.name("tree")
+            writer.beginArray()
+            request.tree.forEach { entry ->
+                writer.beginObject()
+                writer.name("path").value(entry.path)
+                writer.name("mode").value(entry.mode)
+                writer.name("type").value(entry.type)
+                writer.name("sha")
+                if (entry.sha == null) {
+                    writer.nullValue()
+                } else {
+                    writer.value(entry.sha)
+                }
+                writer.endObject()
+            }
+            writer.endArray()
+            writer.endObject()
+            writer.flush()
+            return buffer.readUtf8()
         }
     }
 }

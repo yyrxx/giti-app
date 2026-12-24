@@ -21,7 +21,8 @@ object GitHubErrorMapper {
     fun map(
         error: Throwable,
         strings: AppStrings,
-        isDeleteRepoContext: Boolean = false
+        isDeleteRepoContext: Boolean = false,
+        isRenameRepoContext: Boolean = false
     ): String {
         return when (error) {
             is ZipSecurityException -> when (error.reason) {
@@ -40,6 +41,7 @@ object GitHubErrorMapper {
                     403 -> when {
                         remaining == "0" -> strings.errRateLimit
                         isDeleteRepoContext -> strings.errForbiddenDelete
+                        isRenameRepoContext -> strings.errForbiddenGeneric
                         else -> strings.errForbiddenGeneric
                     }
                     429 -> strings.errRateLimit

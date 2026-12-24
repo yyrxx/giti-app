@@ -22,6 +22,13 @@ enum class RepoFilter {
     PRIVATE
 }
 
+enum class RepoSort {
+    UPDATED,
+    NAME,
+    STARS,
+    SIZE
+}
+
 data class AppSettings(
     val language: AppLanguage = AppLanguage.AR,
     val themeMode: ThemeMode = ThemeMode.DARK,
@@ -50,7 +57,9 @@ data class GitHubRepo(
     val language: String?,
     val stargazersCount: Int,
     val sizeKb: Long,
-    val updatedAt: String?
+    val updatedAt: String?,
+    val htmlUrl: String? = null,
+    val canAdmin: Boolean = false
 )
 
 data class GitHubBranch(
@@ -102,11 +111,28 @@ enum class UploadStage {
     ERROR
 }
 
+enum class FileUploadItemStatus {
+    PENDING,
+    UPLOADING,
+    DONE,
+    FAILED
+}
+
+data class FailedUploadFile(
+    val path: String,
+    val errorMessage: String
+)
+
 data class UploadProgressState(
     val stage: UploadStage = UploadStage.IDLE,
     val isLocked: Boolean = false,
     val uploadedFiles: Int = 0,
     val totalFiles: Int = 0,
+    val completedCount: Int = 0,
+    val failedCount: Int = 0,
+    val remainingCount: Int = 0,
+    val failedFiles: List<FailedUploadFile> = emptyList(),
+    val canRetryFailed: Boolean = false,
     val currentFileName: String = "",
     val progressFraction: Float = 0f,
     val ignoredCount: Int = 0,
