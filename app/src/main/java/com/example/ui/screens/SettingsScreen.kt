@@ -30,39 +30,26 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,14 +57,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.config.AppConfig
@@ -93,9 +76,7 @@ import com.example.ui.components.StatusPill
 import com.example.ui.components.UserAvatar
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalSemanticColors
-import com.example.utils.AppCacheManager
 import com.example.utils.FormatUtils
-import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -116,19 +97,8 @@ fun SettingsScreen(
     val strings = LocalAppStrings.current
     val semantic = LocalSemanticColors.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    var proxyInput by remember(settings.oauthProxyUrl) { mutableStateOf(settings.oauthProxyUrl) }
-    var patInput by remember { mutableStateOf("") }
-    var showPat by remember { mutableStateOf(false) }
-    var expandAuthEditor by remember { mutableStateOf(false) }
+    var expandCustomization by remember { mutableStateOf(false) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
-    var cacheSizeBytes by remember { mutableStateOf<Long?>(null) }
-    var isClearingCache by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        cacheSizeBytes = AppCacheManager.getCacheSizeBytes(context)
-    }
 
     BackHandler(enabled = showBackButton) { onBack() }
 
@@ -244,8 +214,16 @@ fun SettingsScreen(
                 }
             }
 
-            // 2. المظهر واللغة (Appearance)
-            SettingsGroupHeader(title = strings.settingsAppearanceSection)
+            // 2. تخصيص التطبيق (App Customization: Appearance + Language)
+            val currentThemeLabel = when (settings.themeMode) {
+                ThemeMode.DARK -> strings.settingsThemeDark
+                ThemeMode.LIGHT -> strings.settingsThemeLight
+                ThemeMode.SYSTEM -> strings.settingsThemeSystem
+            }
+            val currentLangLabel = when (settings.language) {
+                AppLanguage.AR -> strings.settingsLanguageAr
+                AppLanguage.EN -> strings.settingsLanguageEn
+            }
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp)
@@ -254,353 +232,126 @@ fun SettingsScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SelectableOptionTile(
-                            icon = Icons.Rounded.DarkMode,
-                            label = strings.settingsThemeDark,
-                            selected = settings.themeMode == ThemeMode.DARK,
-                            onClick = { onSelectTheme(ThemeMode.DARK) },
-                            testTag = "theme_dark_chip",
-                            modifier = Modifier.weight(1f)
-                        )
-                        SelectableOptionTile(
-                            icon = Icons.Rounded.LightMode,
-                            label = strings.settingsThemeLight,
-                            selected = settings.themeMode == ThemeMode.LIGHT,
-                            onClick = { onSelectTheme(ThemeMode.LIGHT) },
-                            testTag = "theme_light_chip",
-                            modifier = Modifier.weight(1f)
-                        )
-                        SelectableOptionTile(
-                            icon = Icons.Rounded.BrightnessAuto,
-                            label = strings.settingsThemeSystem,
-                            selected = settings.themeMode == ThemeMode.SYSTEM,
-                            onClick = { onSelectTheme(ThemeMode.SYSTEM) },
-                            testTag = "theme_system_chip",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                    Text(
-                        text = strings.settingsLanguageSection,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SelectableOptionTile(
-                            icon = Icons.Rounded.Language,
-                            label = strings.settingsLanguageAr,
-                            selected = settings.language == AppLanguage.AR,
-                            onClick = { onSelectLanguage(AppLanguage.AR) },
-                            testTag = "language_ar_chip",
-                            modifier = Modifier.weight(1f)
-                        )
-                        SelectableOptionTile(
-                            icon = Icons.Rounded.Language,
-                            label = strings.settingsLanguageEn,
-                            selected = settings.language == AppLanguage.EN,
-                            onClick = { onSelectLanguage(AppLanguage.EN) },
-                            testTag = "language_en_chip",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            // 3. إدارة التطبيق (App Management)
-            SettingsGroupHeader(title = strings.settingsGroupApp)
-            GlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // معلومات الإصدار
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        SettingsIconBox(
-                            icon = Icons.Rounded.Info,
-                            tint = semantic.onInfoContainer,
-                            containerColor = semantic.infoContainer
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = AppConfig.APP_NAME,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = strings.aboutVersionLabel,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        StatusPill(
-                            text = "v${AppConfig.APP_VERSION}",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                    // الذاكرة المؤقتة الفعلية ومسحها
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        SettingsIconBox(
-                            icon = Icons.Rounded.Storage,
-                            tint = semantic.onWarningContainer,
-                            containerColor = semantic.warningContainer
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = strings.settingsCacheTitle,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            val cacheText = cacheSizeBytes?.let { FormatUtils.formatBytes(it) }
-                                ?: strings.settingsCacheComputing
-                            LtrText(
-                                text = cacheText,
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    isClearingCache = true
-                                    AppCacheManager.clearAppCache(context)
-                                    cacheSizeBytes = AppCacheManager.getCacheSizeBytes(context)
-                                    isClearingCache = false
-                                    onShowMessage(strings.settingsCacheCleared, false)
-                                }
-                            },
-                            enabled = !isClearingCache && (cacheSizeBytes ?: 0L) > 0L,
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("settings_clear_cache_button")
-                        ) {
-                            if (isClearingCache) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            } else {
-                                Icon(
-                                    Icons.Rounded.DeleteSweep,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(strings.settingsClearCache)
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                    // صفحة الإصدارات الفعلية على GitHub
-                    SettingsActionRow(
-                        icon = Icons.Rounded.NewReleases,
-                        iconTint = semantic.onSuccessContainer,
-                        iconBg = semantic.successContainer,
-                        title = strings.settingsReleasesTitle,
-                        subtitle = strings.settingsReleasesDesc,
-                        testTag = "settings_releases_row",
-                        onClick = {
-                            if (!FormatUtils.openExternalUrl(context, AppConfig.APP_RELEASES_URL)) {
-                                onShowMessage(strings.aboutOpenFailed, true)
-                            }
-                        }
-                    )
-                }
-            }
-
-            // 4. الخصوصية والأمان (Privacy & Security)
-            SettingsGroupHeader(title = strings.settingsGroupPrivacy)
-            GlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        SettingsIconBox(
-                            icon = Icons.Rounded.Shield,
-                            tint = semantic.onSuccessContainer,
-                            containerColor = semantic.successContainer
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = strings.oauthSecurityBadge,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = strings.settingsSecuritySummary,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // إعدادات المصادقة المتقدمة قابلة للطي
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { expandAuthEditor = !expandAuthEditor }
-                            .padding(vertical = 8.dp)
-                            .testTag("settings_auth_toggle"),
+                            .clickable { expandCustomization = !expandCustomization }
+                            .padding(vertical = 6.dp)
+                            .testTag("settings_customization_toggle"),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         SettingsIconBox(
-                            icon = Icons.Rounded.Key,
+                            icon = Icons.Rounded.Palette,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             containerColor = MaterialTheme.colorScheme.primaryContainer
                         )
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
-                                text = strings.settingsAdvancedAuthToggle,
+                                text = strings.settingsCustomizationTitle,
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (user?.authMethod == AuthMethod.OAUTH) strings.authMethodOAuth else strings.authMethodPat,
+                                text = "$currentThemeLabel • $currentLangLabel",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Icon(
-                            imageVector = if (expandAuthEditor) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            imageVector = if (expandCustomization) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
-                    AnimatedVisibility(visible = expandAuthEditor) {
+                    AnimatedVisibility(visible = expandCustomization) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .padding(top = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                OutlinedTextField(
-                                    value = proxyInput,
-                                    onValueChange = { proxyInput = it },
-                                    label = { Text(strings.oauthProxyLabel) },
-                                    placeholder = { Text(strings.oauthProxyPlaceholder) },
-                                    leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("settings_proxy_input")
-                                )
-                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
                             Text(
-                                text = strings.settingsProxyHelp,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = strings.settingsAppearanceSection,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            OutlinedButton(
-                                onClick = { onSaveProxyUrl(proxyInput) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("settings_save_proxy_button")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(strings.settingsUpdateProxy)
+                                SelectableOptionTile(
+                                    icon = Icons.Rounded.DarkMode,
+                                    label = strings.settingsThemeDark,
+                                    selected = settings.themeMode == ThemeMode.DARK,
+                                    onClick = { onSelectTheme(ThemeMode.DARK) },
+                                    testTag = "theme_dark_chip",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SelectableOptionTile(
+                                    icon = Icons.Rounded.LightMode,
+                                    label = strings.settingsThemeLight,
+                                    selected = settings.themeMode == ThemeMode.LIGHT,
+                                    onClick = { onSelectTheme(ThemeMode.LIGHT) },
+                                    testTag = "theme_light_chip",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SelectableOptionTile(
+                                    icon = Icons.Rounded.BrightnessAuto,
+                                    label = strings.settingsThemeSystem,
+                                    selected = settings.themeMode == ThemeMode.SYSTEM,
+                                    onClick = { onSelectTheme(ThemeMode.SYSTEM) },
+                                    testTag = "theme_system_chip",
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                OutlinedTextField(
-                                    value = patInput,
-                                    onValueChange = { patInput = it },
-                                    label = { Text(strings.patLabel) },
-                                    placeholder = { Text(strings.patPlaceholder) },
-                                    leadingIcon = { Icon(Icons.Rounded.Key, contentDescription = null) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                    visualTransformation = if (showPat) VisualTransformation.None else PasswordVisualTransformation(),
-                                    trailingIcon = {
-                                        IconButton(onClick = { showPat = !showPat }) {
-                                            Icon(
-                                                imageVector = if (showPat) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                                contentDescription = null
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("settings_pat_input")
-                                )
-                            }
                             Text(
-                                text = strings.patHint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = strings.settingsLanguageSection,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Button(
-                                onClick = {
-                                    onUpdatePat(patInput)
-                                    patInput = ""
-                                },
-                                enabled = patInput.isNotBlank() && !isBusy,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("settings_update_pat_button")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(strings.settingsUpdatePat, fontWeight = FontWeight.Bold)
+                                SelectableOptionTile(
+                                    icon = Icons.Rounded.Language,
+                                    label = strings.settingsLanguageAr,
+                                    selected = settings.language == AppLanguage.AR,
+                                    onClick = { onSelectLanguage(AppLanguage.AR) },
+                                    testTag = "language_ar_chip",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SelectableOptionTile(
+                                    icon = Icons.Rounded.Language,
+                                    label = strings.settingsLanguageEn,
+                                    selected = settings.language == AppLanguage.EN,
+                                    onClick = { onSelectLanguage(AppLanguage.EN) },
+                                    testTag = "language_en_chip",
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // 5. الدعم والمعلومات (Support & Info)
+            // 3. الدعم والمعلومات (Support & Info)
             SettingsGroupHeader(title = strings.settingsGroupSupport)
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),

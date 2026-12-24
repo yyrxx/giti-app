@@ -25,12 +25,12 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ import com.example.ui.components.RepositoryCard
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.LocalSemanticColors
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepositoriesScreen(
     repos: List<GitHubRepo>,
@@ -131,18 +133,6 @@ fun RepositoriesScreen(
                         color = MaterialTheme.colorScheme.primary,
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                     )
-                }
-
-                IconButton(
-                    onClick = onRefresh,
-                    enabled = !isLoading,
-                    modifier = Modifier.testTag("refresh_repos_button")
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Rounded.Refresh, contentDescription = strings.refresh)
-                    }
                 }
             }
 
@@ -286,46 +276,56 @@ fun RepositoriesScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            when {
-                isLoading && repos.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+            PullToRefreshBox(
+                isRefreshing = isLoading,
+                onRefresh = onRefresh,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .testTag("repos_pull_to_refresh")
+            ) {
+                when {
+                    isLoading && repos.isEmpty() -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
                     }
-                }
 
-                repos.isEmpty() && searchQuery.isNotBlank() -> {
-                    EmptyStateView(
-                        icon = Icons.Rounded.Search,
-                        title = strings.noSearchResults,
-                        subtitle = strings.reposSearchHint
-                    )
-                }
+                    repos.isEmpty() && searchQuery.isNotBlank() -> {
+                        EmptyStateView(
+                            icon = Icons.Rounded.Search,
+                            title = strings.noSearchResults,
+                            subtitle = strings.reposSearchHint
+                        )
+                    }
 
-                repos.isEmpty() -> {
-                    EmptyStateView(
-                        icon = Icons.Rounded.FolderCopy,
-                        title = strings.noReposTitle,
-                        subtitle = strings.noReposSubtitle,
-                        actionLabel = strings.createRepoTitle,
-                        onAction = { showCreateDialog = true }
-                    )
-                }
+                    repos.isEmpty() -> {
+                        EmptyStateView(
+                            icon = Icons.Rounded.FolderCopy,
+                            title = strings.noReposTitle,
+                            subtitle = strings.noReposSubtitle,
+                            actionLabel = strings.createRepoTitle,
+                            onAction = { showCreateDialog = true }
+                        )
+                    }
 
-                else -> {
-                    LazyColumn(
-                        contentPadding = PaddingValues(top = 2.dp, bottom = 92.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(repos, key = { it.id }) { repo ->
-                            RepositoryCard(
-                                repo = repo,
-                                enabled = !isActionBusy,
-                                onOpen = { onOpenRepo(repo) },
-                                onQuickUpload = { onQuickUpload(repo) },
-                                onRename = { repoToRename = it },
-                                onDelete = { repoToDelete = repo },
-                                onCopiedMessage = { msg -> onShowMessage(msg, false) }
-                            )
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 2.dp, bottom = 92.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(repos, key = { it.id }) { repo ->
+                                RepositoryCard(
+                                    repo = repo,
+                                    enabled = !isActionBusy,
+                                    onOpen = { onOpenRepo(repo) },
+                                    onQuickUpload = { onQuickUpload(repo) },
+                                    onRename = { repoToRename = it },
+                                    onDelete = { repoToDelete = repo },
+                                    onCopiedMessage = { msg -> onShowMessage(msg, false) }
+                                )
+                            }
                         }
                     }
                 }

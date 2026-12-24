@@ -319,6 +319,7 @@ data class AppStrings(
     val renameBranchInvalidError: String get() = extra.renameBranchInvalidError
     val renameBranchUnchangedError: String get() = extra.renameBranchUnchangedError
     val renameBranchSuccess: String get() = extra.renameBranchSuccess
+    val settingsCustomizationTitle: String get() = extra.settingsCustomizationTitle
 }
 
 data class AppExtraStrings(
@@ -379,7 +380,8 @@ data class AppExtraStrings(
     val renameBranchWarning: String,
     val renameBranchInvalidError: String,
     val renameBranchUnchangedError: String,
-    val renameBranchSuccess: String
+    val renameBranchSuccess: String,
+    val settingsCustomizationTitle: String
 )
 
 val ArabicStrings = AppStrings(
@@ -680,7 +682,8 @@ val ArabicStrings = AppStrings(
         renameBranchWarning = "يتم تغيير اسم الفرع الافتراضي لهذا المستودع المحدد فقط. قد تتأثر إعدادات GitHub Pages أو Actions أو الروابط التي تشير إلى الاسم القديم.",
         renameBranchInvalidError = "اسم الفرع غير صالح. تجنب المسافات أو الرموز مثل ~ ^ : ? * [ \\ .. أو البدء/الانتهاء بـ / أو . أو الانتهاء بـ .lock.",
         renameBranchUnchangedError = "الاسم الجديد مطابق لاسم الفرع الحالي.",
-        renameBranchSuccess = "تم تغيير اسم الفرع الرئيسي بنجاح."
+        renameBranchSuccess = "تم تغيير اسم الفرع الرئيسي بنجاح.",
+        settingsCustomizationTitle = "تخصيص التطبيق"
     )
 )
 
@@ -982,7 +985,8 @@ val EnglishStrings = AppStrings(
         renameBranchWarning = "Renames the default branch for this repository only. GitHub Pages, Actions workflows, or external links referencing the old branch name may need updating.",
         renameBranchInvalidError = "Invalid branch name. Avoid spaces, ~ ^ : ? * [ \\ .., leading/trailing / or ., or ending with .lock.",
         renameBranchUnchangedError = "New branch name matches the current branch.",
-        renameBranchSuccess = "Default branch renamed successfully."
+        renameBranchSuccess = "Default branch renamed successfully.",
+        settingsCustomizationTitle = "App Customization"
     )
 )
 
